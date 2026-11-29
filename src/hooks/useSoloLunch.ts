@@ -1,9 +1,11 @@
+import { createClientOnlyFn } from "@tanstack/react-start";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
 	canStartRoomDraw,
 	parseClientMessage,
 	type RoomSnapshot,
 } from "@/lib/lunchRoom";
+import { maxPinballCandidates, type PinballFrame } from "@/lib/pinball";
 import { visibleRoomExclusions } from "@/lib/roomDrawMetadata";
 import {
 	advanceRoomRound,
@@ -11,6 +13,7 @@ import {
 	beginRoomDraw,
 	castRoomVote,
 	finishRoomDraw,
+	finishPinballDraw,
 	type LifecycleCommand,
 	prepareRoomDraw,
 	queueRoomDriveInput,
@@ -38,6 +41,9 @@ interface SoloEntropyPool {
 	retryAt: number;
 }
 
+// Keep the browser WASM asset out of the Worker module graph.
+const loadSoloPinball = createClientOnlyFn(() => import("@/lib/pinball/solo"));
+
 const unavailable = () => false;
 const noop = () => {};
 
@@ -52,6 +58,9 @@ export function useSoloLunch(
 	);
 	const [storageFailed, setStorageFailed] = useState(initialStorageFailed);
 	const attempt = useRef(0);
+	const pinballFrames = useRef<PinballFrame[]>([]);
+	const finishRequested = useRef(false);
+	const [finishPinballPending, setFinishPinballPending] = useState(false);
 	const pendingDrive = useRef<(RoomDriveIntent & { id: string }) | null>(null);
 	const initialDrive = useRef(
 		initial.draw?.drive?.held ? initial.draw.id : null,
@@ -92,6 +101,7 @@ export function useSoloLunch(
 		const now = Date.now();
 		if (
 			!pool ||
+			snapshot.viewMode === "pinball" ||
 			pool.refreshing ||
 			pool.retryAt > now ||
 			snapshot.expiresAt <= now ||
@@ -129,7 +139,7 @@ export function useSoloLunch(
 			}
 			pool.retryAt = Date.now() + roomEntropyTtlMs;
 		})();
-	}, [snapshot.expiresAt, snapshot.status]);
+	}, [snapshot.expiresAt, snapshot.status, snapshot.viewMode]);
 	// Use the stored deadline on both first entry and refresh during a spin.
 	useEffect(() => {
 		const drawId = initialDrive.current;
@@ -268,20 +278,59 @@ export function useSoloLunch(
 			);
 			return false;
 		}
+		const pinball = prepared.viewMode === "pinball";
+		if (
+			pinball &&
+			(candidates.length > maxPinballCandidates || drive || spinPower)
+		) {
+			setError("핀볼 경주는 후보 1~30개로 시작할 수 있어요.");
+			return false;
+		}
 		const request = ++attempt.current;
 		const active = () =>
 			attempt.current === request && Date.now() < state.expiresAt;
-		const reserved = reserveRoomEntropy(
-			entropyPool.current?.prepared,
-			prepared.requestedAt,
-		);
+		const reserved = pinball
+			? undefined
+			: reserveRoomEntropy(entropyPool.current?.prepared, prepared.requestedAt);
 		setError("");
 		pendingDrive.current = drive;
+		pinballFrames.current.length = 0;
+		finishRequested.current = false;
+		setFinishPinballPending(false);
 		const fetching = { ...state };
 		beginRoomDraw(fetching);
 		commit(fetching);
 		void (async () => {
 			try {
+				if (pinball) {
+					const { runSoloPinball } = await loadSoloPinball();
+					if (!active()) return;
+					const round = crypto.randomUUID();
+					const result = await runSoloPinball(
+						round,
+						candidates.length,
+						(frame) => {
+							if (!active()) throw Error("Race cancelled");
+							const frames = pinballFrames.current;
+							frames.push(frame);
+							if (frames.length > 40) frames.shift();
+						},
+						() => finishRequested.current,
+					);
+					if (!active()) return;
+					const next = structuredClone(current.current);
+					finishPinballDraw(
+						next,
+						prepared,
+						round,
+						result.startedAt,
+						result.ranking,
+						result,
+					);
+					setFinishPinballPending(false);
+					commit(next);
+					return;
+				}
 				const response = await drawFromSoloEntropy(
 					candidates.length - 1,
 					reserved,
@@ -301,6 +350,7 @@ export function useSoloLunch(
 			} catch {
 				if (!active()) return;
 				pendingDrive.current = null;
+				setFinishPinballPending(false);
 				commit({
 					...current.current,
 					status: "waiting",
@@ -332,7 +382,21 @@ export function useSoloLunch(
 		if (updateRoomDrive(next, drawId, message, now)) commit(next);
 	};
 
-	const pinballFrames = useRef<import("@/lib/pinball").PinballFrame[]>([]);
+	const finishPinball: Room["finishPinball"] = (round) => {
+		const frame = pinballFrames.current.at(-1);
+		if (
+			current.current.status !== "fetching" ||
+			current.current.expiresAt <= Date.now() ||
+			frame?.round !== round ||
+			!frame.finishes.length ||
+			frame.finishes.length === frame.positions.length ||
+			finishRequested.current
+		)
+			return false;
+		finishRequested.current = true;
+		setFinishPinballPending(true);
+		return true;
+	};
 	const room = {
 		pinballFrames,
 		snapshot: { ...snapshot, ...visibleRoomExclusions(snapshot) },
@@ -341,7 +405,7 @@ export function useSoloLunch(
 		nickname: self.name,
 		error,
 		startPending: snapshot.status === "fetching",
-		finishPinballPending: false,
+		finishPinballPending,
 		nextPending: false,
 		candidatesPending: false,
 		mutationPending: null,
@@ -349,7 +413,7 @@ export function useSoloLunch(
 		clockOffset: 0,
 		serverNow: Date.now,
 		startDraw,
-		finishPinball: () => false,
+		finishPinball,
 		setDriveHeld,
 		nextRound,
 		vote,

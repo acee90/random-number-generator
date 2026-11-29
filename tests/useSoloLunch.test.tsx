@@ -12,11 +12,13 @@ import {
 import { useSoloLunch } from "../src/hooks/useSoloLunch";
 import { lunchSpinDurationMs } from "../src/lib/lunch";
 import { getEligibleRoomCandidates } from "../src/lib/lunchRoom";
+import { runSoloPinball } from "../src/lib/pinball/solo";
 import { createSoloRoom, readSoloRoom } from "../src/lib/soloRoom";
 import { getDefaultSpinTuning, getSpinDeadline } from "../src/lib/spinDrive";
 import { drawFromSoloEntropy } from "../src/services/roomEntropy";
 import { prepareSoloRoomEntropy } from "../src/services/roomEntropyApi";
 
+vi.mock("../src/lib/pinball/solo", () => ({ runSoloPinball: vi.fn() }));
 vi.mock("../src/services/roomEntropy", async (importOriginal) => ({
 	...(await importOriginal<typeof import("../src/services/roomEntropy")>()),
 	drawFromSoloEntropy: vi.fn(),
@@ -59,6 +61,46 @@ async function spin(result: ReturnType<typeof setup>["result"]) {
 	await act(async () => vi.advanceTimersByTime(lunchSpinDurationMs));
 }
 describe("local game controller", () => {
+	it("uses the local race finish order and saves it for the next visit", async () => {
+		const { result } = setup();
+		const now = Date.now();
+		vi.mocked(runSoloPinball).mockResolvedValueOnce({
+			assignedAt: now,
+			startedAt: now,
+			finishedAt: now + 1000,
+			ranking: [1, 0],
+			finishedCount: 1,
+		});
+		await act(async () => {
+			expect(
+				await result.current.room.switchGame(
+					"pinball",
+					result.current.room.snapshot.revision ??
+						result.current.room.snapshot.listVersion,
+					undefined,
+				),
+			).toBe(true);
+		});
+		await act(async () => {
+			expect(result.current.room.startDraw()).toBe(true);
+			expect(result.current.room.startDraw()).toBe(false);
+		});
+		const match = {
+			status: "result",
+			draw: {
+				viewMode: "pinball",
+				winnerIndex: 1,
+				pinballRanking: [1, 0],
+				pinballFinishedCount: 1,
+			},
+		};
+		expect(result.current.room.snapshot).toMatchObject(match);
+		expect(
+			readSoloRoom(result.current.room.snapshot.roomId)?.snapshot,
+		).toMatchObject(match);
+		expect(drawFromSoloEntropy).not.toHaveBeenCalled();
+	});
+
 	it("keeps the tap boost from inputs received before the draw becomes available", async () => {
 		const { result } = setup();
 		const drawId = "solo-fast-drive";

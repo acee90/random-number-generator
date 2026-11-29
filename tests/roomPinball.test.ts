@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
 	parseClientMessage,
 	parseRoomSnapshot,
@@ -54,8 +54,12 @@ describe("핀볼 완주 기록", () => {
 		expect(restored?.excludedIds).toEqual(["menu-2"]);
 		expect(restored?.status).toBe("result");
 	});
-	it("1등 골인 후 조기 확정한 골인 인원과 시작·배정 시각을 보존한다", () => {
+	it("1등 골인 후 조기 확정한 골인 인원과 시작·배정 시각을 보존한다", ({
+		onTestFinished,
+	}) => {
 		const now = Date.now();
+		const clock = vi.spyOn(Date, "now").mockReturnValue(now);
+		onTestFinished(() => clock.mockRestore());
 		const room = complete(
 			{ assignedAt: now, finishedAt: now + 24_500, finishedCount: 1 },
 			now + 500,
