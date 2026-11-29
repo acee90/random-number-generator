@@ -4,7 +4,11 @@ import { roomCandidateNumbers } from "@/components/features/RoomCandidateList";
 import RoomChatPanel from "@/components/features/RoomChatPanel";
 import RoomDrawDialog from "@/components/features/RoomDrawDialog";
 import RoomEntryGate from "@/components/features/RoomEntryGate";
-import { RoomGameWorkspace } from "@/components/features/RoomGameSelection";
+import {
+	type GameSwitchPromptReason,
+	RoomGameSwitchDialog,
+	RoomGameWorkspace,
+} from "@/components/features/RoomGameSelection";
 import RoomGameStage from "@/components/features/RoomGameStage";
 import RoomHeader from "@/components/features/RoomHeader";
 import RoomLifecyclePanel from "@/components/features/RoomLifecyclePanel";
@@ -13,7 +17,11 @@ import { useDrawSound } from "@/hooks/useDrawPresentation";
 import type { useLunchRoom } from "@/hooks/useLunchRoom";
 import { useRoomTimeline } from "@/hooks/useRoomTimeline";
 import { useSpinAdjustment } from "@/hooks/useSpinAdjustment";
-import { type DrawView, drawViewLabels } from "@/lib/drawView";
+import {
+	canInheritDrawViewCandidates,
+	type DrawView,
+	drawViewLabels,
+} from "@/lib/drawView";
 import type { LunchHistoryRecord } from "@/lib/lunchHistory";
 import {
 	canChangeRoomDrawView,
@@ -65,7 +73,16 @@ export default function LunchSessionPage({
 }) {
 	const id = useId();
 	const [view, setView] = useState<RoomView>("wheel");
-	const [gameChoice, setGameChoice] = useState<DrawView | null>(null);
+	const [switchEditTarget, setSwitchEditTarget] = useState<DrawView | null>(
+		null,
+	);
+	const [switchPrompt, setSwitchPrompt] = useState<{
+		target: DrawView;
+		reason: GameSwitchPromptReason;
+	} | null>(null);
+	const [switchPendingTarget, setSwitchPendingTarget] =
+		useState<DrawView | null>(null);
+	const switchRequestRef = useRef(false);
 	const gameTriggerRef = useRef<HTMLButtonElement | null>(null);
 	const [chatCollapsed, setChatCollapsed] = useState(false);
 	const [reducedMotion, setReducedMotion] = useState(false);
@@ -170,19 +187,85 @@ export default function LunchSessionPage({
 	const gameChangeAvailable = Boolean(
 		snapshot && canChangeRoomDrawView(snapshot) && room.self?.isHost,
 	);
-	const switchTarget =
-		gameChangeAvailable && gameChoice !== viewMode ? gameChoice : null;
+	const activeSwitchEditTarget =
+		gameChangeAvailable && switchEditTarget !== viewMode
+			? switchEditTarget
+			: null;
+	const activeSwitchPrompt =
+		gameChangeAvailable && switchPrompt && switchPrompt.target !== viewMode
+			? switchPrompt
+			: null;
+	const closingActiveVote = Boolean(
+		displayedDraw && showResult && !drawArchived && !solo,
+	);
 	useEffect(() => {
-		if (!gameChangeAvailable || gameChoice === viewMode) setGameChoice(null);
-	}, [gameChangeAvailable, gameChoice, viewMode]);
-	function finishGameChoice(accepted: boolean) {
-		setGameChoice(null);
+		if (!gameChangeAvailable || switchEditTarget === viewMode)
+			setSwitchEditTarget(null);
+		if (!gameChangeAvailable || switchPrompt?.target === viewMode)
+			setSwitchPrompt(null);
+	}, [gameChangeAvailable, switchEditTarget, switchPrompt, viewMode]);
+	function focusAfterGameSwitch(accepted: boolean) {
 		requestAnimationFrame(() => {
 			const element = accepted
 				? primaryColumnRef.current
 				: gameTriggerRef.current;
 			element?.focus({ preventScroll: true });
 		});
+	}
+	function finishSwitchEdit(accepted: boolean) {
+		setSwitchEditTarget(null);
+		focusAfterGameSwitch(accepted);
+	}
+	async function switchGameImmediately(target: DrawView) {
+		if (
+			!snapshot ||
+			!gameChangeAvailable ||
+			busy ||
+			switchRequestRef.current ||
+			room.mutationPending ||
+			room.candidatesPending ||
+			room.votePendingDrawId
+		)
+			return;
+		switchRequestRef.current = true;
+		setSwitchPendingTarget(target);
+		changeView("wheel");
+		try {
+			const revision = snapshot.revision ?? snapshot.listVersion ?? 1;
+			const accepted = await room.switchGame(target, revision);
+			focusAfterGameSwitch(accepted);
+		} finally {
+			switchRequestRef.current = false;
+			setSwitchPendingTarget(null);
+		}
+	}
+	function handleSelectGame(game: DrawView, trigger: HTMLButtonElement) {
+		gameTriggerRef.current = trigger;
+		if (game === viewMode || !snapshot) return;
+		if (!canInheritDrawViewCandidates(viewMode, game)) {
+			setSwitchPrompt({ target: game, reason: "incompatible" });
+			return;
+		}
+		if (snapshot.candidates.length === 0) {
+			setSwitchPrompt({ target: game, reason: "empty-candidates" });
+			return;
+		}
+		if (closingActiveVote) {
+			setSwitchPrompt({ target: game, reason: "close-vote" });
+			return;
+		}
+		void switchGameImmediately(game);
+	}
+	function confirmGameSwitchPrompt() {
+		const prompt = activeSwitchPrompt;
+		if (!prompt) return;
+		setSwitchPrompt(null);
+		if (prompt.reason === "close-vote") {
+			void switchGameImmediately(prompt.target);
+			return;
+		}
+		changeView("wheel");
+		setSwitchEditTarget(prompt.target);
 	}
 	const winner =
 		displayedDraw && showResult
@@ -566,24 +649,22 @@ export default function LunchSessionPage({
 						<RoomGameWorkspace
 							chatCollapsed={solo ? undefined : chatCollapsed}
 							active={viewMode}
-							target={switchTarget ?? undefined}
+							pendingTarget={switchPendingTarget ?? undefined}
+							editingTarget={activeSwitchEditTarget ?? undefined}
 							isHost={isHost}
 							disabled={
 								!gameChangeAvailable ||
 								busy ||
 								Boolean(
-									switchTarget ||
+									switchPendingTarget ||
+										activeSwitchEditTarget ||
 										selectedDraw ||
 										room.mutationPending ||
 										room.candidatesPending ||
 										room.votePendingDrawId,
 								)
 							}
-							onSelect={(game, trigger) => {
-								gameTriggerRef.current = trigger;
-								changeView("wheel");
-								setGameChoice(game);
-							}}
+							onSelect={handleSelectGame}
 						>
 							{/* biome-ignore lint/a11y/useSemanticElements: This existing div ref is shared with the record dialog. */}
 							<div
@@ -611,9 +692,10 @@ export default function LunchSessionPage({
 								)}
 								<RoomLifecyclePanel
 									room={room}
+									solo={solo}
 									key={roomId + viewMode}
-									switchTarget={switchTarget}
-									onFinishSwitch={finishGameChoice}
+									switchTarget={activeSwitchEditTarget}
+									onFinishSwitch={finishSwitchEdit}
 									busy={busy}
 									showResult={showResult}
 									onEditResult={
@@ -779,6 +861,25 @@ export default function LunchSessionPage({
 					onClose={() => setSelectedDraw(null)}
 				/>
 			)}
+			<RoomGameSwitchDialog
+				active={viewMode}
+				target={closed ? null : (activeSwitchPrompt?.target ?? null)}
+				reason={closed ? null : (activeSwitchPrompt?.reason ?? null)}
+				voteCount={displayedDraw?.votes?.length ?? 0}
+				closingVote={closingActiveVote}
+				disabled={
+					busy ||
+					Boolean(
+						switchPendingTarget ||
+							room.mutationPending ||
+							room.candidatesPending ||
+							room.votePendingDrawId,
+					)
+				}
+				returnFocusRef={gameTriggerRef}
+				onConfirm={confirmGameSwitchPrompt}
+				onClose={() => setSwitchPrompt(null)}
+			/>
 		</div>
 	);
 }

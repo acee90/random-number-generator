@@ -49,7 +49,6 @@ import CandidateListSaveDialog from "./CandidateListSaveDialog";
 import RoomCandidateAuthor from "./RoomCandidateAuthor";
 import RoomCandidateEditor from "./RoomCandidateEditor";
 import type { ExclusionOptions } from "./RoomExclusionPanel";
-import { RoomGameConfirmation } from "./RoomGameSelection";
 import "./room-lifecycle.css";
 
 type Room = ReturnType<typeof useLunchRoom>;
@@ -78,6 +77,7 @@ function filterSignature(filter: GameFilter) {
 
 export default function RoomLifecyclePanel({
 	room,
+	solo = false,
 	switchTarget,
 	onFinishSwitch,
 	busy,
@@ -87,6 +87,7 @@ export default function RoomLifecyclePanel({
 	children,
 }: {
 	room: Room;
+	solo?: boolean;
 	switchTarget: DrawView | null;
 	onFinishSwitch: (accepted: boolean) => void;
 	busy: boolean;
@@ -112,9 +113,7 @@ export default function RoomLifecyclePanel({
 	);
 	const [switchPending, setSwitchPending] = useState(false);
 	const switchRequest = useRef(false);
-	const editingSwitch =
-		switchTarget !== null &&
-		(switchEditRevision !== null || !snapshot?.candidates.length);
+	const editingSwitch = switchTarget !== null;
 	const listScreen = editPhase || editingSwitch;
 	const connected = room.connection === "connected";
 	const isHost = room.self?.isHost === true;
@@ -158,18 +157,27 @@ export default function RoomLifecyclePanel({
 		if (phase === "editing" || editingSwitch)
 			(editorTitleRef.current ?? phaseTitleRef.current)?.focus();
 	}, [locked, phase, editingSwitch]);
+	const preparedSwitchTarget = useRef<DrawView | null>(null);
+	const prepareSwitchEditRef = useRef((nextRevision: number) => {
+		void nextRevision;
+	});
 	useEffect(() => {
-		if (!switchTarget) setSwitchEditRevision(null);
-		else if (!candidates.length && switchEditRevision === null) {
-			setSwitchEditRevision(revision);
-			editorTitleRef.current?.focus();
+		if (!switchTarget) {
+			preparedSwitchTarget.current = null;
+			setSwitchEditRevision(null);
+			return;
 		}
-	}, [switchTarget, candidates.length, switchEditRevision, revision]);
+		if (preparedSwitchTarget.current === switchTarget) return;
+		preparedSwitchTarget.current = switchTarget;
+		prepareSwitchEditRef.current(revision);
+	}, [switchTarget, revision]);
 	useEffect(() => {
 		if (listScreen || !candidates.length) setGuestCandidatesOpen(false);
 	}, [listScreen, candidates.length]);
 	const [discardOpen, setDiscardOpen] = useState(false);
 	const discardButtonRef = useRef<HTMLButtonElement | null>(null);
+	const [confirmCloseVoteOpen, setConfirmCloseVoteOpen] = useState(false);
+	const candidatesButtonRef = useRef<HTMLButtonElement | null>(null);
 	const [draftCandidates, setDraftCandidates] = useState<RoomCandidate[]>(() =>
 		candidates.map((entry) => ({ ...entry })),
 	);
@@ -366,6 +374,13 @@ export default function RoomLifecyclePanel({
 		setEditError("");
 		lastEditAttempt.current = null;
 	}
+	prepareSwitchEditRef.current = (nextRevision: number) => {
+		previousSourceId.current = sourceId;
+		previousSourceName.current = sourceName;
+		resetDraft();
+		setSwitchEditRevision(nextRevision);
+		editorTitleRef.current?.focus();
+	};
 	function requestReset(trigger?: HTMLButtonElement | null) {
 		discardButtonRef.current = trigger ?? null;
 		if (unsaved) setDiscardOpen(true);
@@ -502,8 +517,21 @@ export default function RoomLifecyclePanel({
 			setStagePending(null);
 		}
 	}
+	useEffect(() => {
+		if (!showResult || !onEditResult || listScreen)
+			setConfirmCloseVoteOpen(false);
+	}, [showResult, onEditResult, listScreen]);
+	function confirmEditAfterResult() {
+		if (!onEditResult) return;
+		setConfirmCloseVoteOpen(false);
+		focusEditorRef.current = onEditResult();
+	}
 	function openEditor() {
 		if (onEditResult) {
+			if (!solo) {
+				setConfirmCloseVoteOpen(true);
+				return;
+			}
 			focusEditorRef.current = onEditResult();
 			return;
 		}
@@ -524,36 +552,35 @@ export default function RoomLifecyclePanel({
 		setDraftCandidates((entries) => [...entries, candidate]);
 		return true;
 	}
-	async function confirmSwitch(useDraft: boolean) {
+	async function confirmSwitch() {
 		if (
 			!switchTarget ||
 			!isHost ||
 			locked ||
 			switchRequest.current ||
-			(useDraft && switchConflict)
+			switchConflict
 		)
 			return;
 		switchRequest.current = true;
 		setSwitchPending(true);
 		try {
-			const changes =
-				useDraft && unsaved
-					? {
-							...(candidatesDirty && { candidates: liveDraftCandidates }),
-							...(filterDirty && {
-								filter: {
-									...draftFilter,
-									excludedIds: draftFilter.excludedIds.filter((id) =>
-										draftIds.has(id),
-									),
-								},
-							}),
-						}
-					: undefined;
+			const changes = unsaved
+				? {
+						...(candidatesDirty && { candidates: liveDraftCandidates }),
+						...(filterDirty && {
+							filter: {
+								...draftFilter,
+								excludedIds: draftFilter.excludedIds.filter((id) =>
+									draftIds.has(id),
+								),
+							},
+						}),
+					}
+				: undefined;
 			if (
 				await room.switchGame(
 					switchTarget,
-					useDraft ? (switchEditRevision ?? revision) : revision,
+					switchEditRevision ?? revision,
 					changes,
 				)
 			) {
@@ -667,27 +694,6 @@ export default function RoomLifecyclePanel({
 		category: "방 멤버",
 		included: !("status" in member) || member.status === "online",
 	}));
-	if (switchTarget && !editingSwitch)
-		return (
-			<RoomGameConfirmation
-				active={viewMode}
-				target={switchTarget}
-				candidates={candidates}
-				eligibleCount={eligible.length}
-				hasResult={Boolean(snapshot?.draw)}
-				disabled={locked || Boolean(room.votePendingDrawId)}
-				pending={switchPending}
-				onKeep={() => void confirmSwitch(false)}
-				onEdit={() => {
-					previousSourceId.current = sourceId;
-					previousSourceName.current = sourceName;
-					resetDraft();
-					focusEditorRef.current = true;
-					setSwitchEditRevision(revision);
-				}}
-				onCancel={() => onFinishSwitch(false)}
-			/>
-		);
 
 	return (
 		<section
@@ -712,10 +718,13 @@ export default function RoomLifecyclePanel({
 				<div className="room-lifecycle-tools">
 					{!listScreen && snapshot && (isHost || candidates.length > 0) && (
 						<Button
+							ref={candidatesButtonRef}
 							variant="outline"
 							aria-describedby={`${id}-candidate-count`}
 							title={
-								isHost && onEditResult ? "투표를 마감하고 후보 편집" : undefined
+								isHost && onEditResult && !solo
+									? "투표를 마감하고 후보 편집"
+									: undefined
 							}
 							aria-expanded={isHost ? undefined : guestCandidatesOpen}
 							aria-controls={isHost ? undefined : `${id}-guest-candidates`}
@@ -744,6 +753,9 @@ export default function RoomLifecyclePanel({
 								<List aria-hidden="true" />
 							)}
 							후보
+							<span className="room-candidate-count" aria-hidden="true">
+								{eligible.length}
+							</span>
 						</Button>
 					)}
 					<span className="sr-only" id={`${id}-candidate-count`}>
@@ -789,7 +801,7 @@ export default function RoomLifecyclePanel({
 							titleRef={editorTitleRef}
 							title={
 								editingSwitch && switchTarget
-									? `${drawViewLabels[switchTarget]} 후보 목록 바꾸기`
+									? `${drawViewLabels[switchTarget]} 후보 준비`
 									: phase === "collecting"
 										? "후보 추천 접수 중"
 										: phase === "reviewing"
@@ -808,7 +820,7 @@ export default function RoomLifecyclePanel({
 												setSourceId(previousSourceId.current);
 												setSourceName(previousSourceName.current);
 												setSwitchEditRevision(null);
-												if (!candidates.length) onFinishSwitch(false);
+												onFinishSwitch(false);
 											}}
 										>
 											취소
@@ -819,7 +831,7 @@ export default function RoomLifecyclePanel({
 												locked || switchConflict || previewPreparedCount === 0
 											}
 											aria-busy={switchPending || undefined}
-											onClick={() => void confirmSwitch(true)}
+											onClick={() => void confirmSwitch()}
 										>
 											{switchPending ? "전환 중…" : "적용하고 계속"}
 										</Button>
@@ -1321,6 +1333,44 @@ export default function RoomLifecyclePanel({
 							}}
 						>
 							변경 버리기
+						</AlertDialogAction>
+					</AlertDialogFooter>
+				</AlertDialogContent>
+			</AlertDialog>
+			<AlertDialog
+				open={confirmCloseVoteOpen}
+				onOpenChange={setConfirmCloseVoteOpen}
+			>
+				<AlertDialogContent
+					onCloseAutoFocus={(event) => {
+						if (focusEditorRef.current) return;
+						event.preventDefault();
+						candidatesButtonRef.current?.focus();
+					}}
+				>
+					<AlertDialogHeader>
+						<AlertDialogTitle>
+							투표를 마감하고 후보를 편집할까요?
+						</AlertDialogTitle>
+						<AlertDialogDescription>
+							{snapshot?.draw?.votes?.length
+								? `현재 ${snapshot.draw.votes.length}명이 참여한 결과 투표가 마감되고, 이번 결과는 지난 기록에 보관됩니다.`
+								: "진행 중인 결과 투표가 마감되고, 이번 결과는 지난 기록에 보관됩니다."}
+						</AlertDialogDescription>
+					</AlertDialogHeader>
+					<AlertDialogFooter>
+						<AlertDialogCancel>돌아가기</AlertDialogCancel>
+						<AlertDialogAction
+							disabled={
+								locked ||
+								!onEditResult ||
+								Boolean(
+									snapshot?.draw && room.votePendingDrawId === snapshot.draw.id,
+								)
+							}
+							onClick={confirmEditAfterResult}
+						>
+							투표 마감 후 편집
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>
