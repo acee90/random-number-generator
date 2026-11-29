@@ -979,6 +979,7 @@ beforeEach(() => {
 	);
 	room = {
 		snapshot: snapshot(),
+		pinballFrames: { current: [] },
 		self: { id: "guest-client", isHost: false },
 		connection: "connected",
 		nickname: "참가자",
@@ -988,6 +989,7 @@ beforeEach(() => {
 		enter: vi.fn(() => true),
 		error: "",
 		startPending: false,
+		finishPinballPending: false,
 		nextPending: false,
 		candidatesPending: false,
 		mutationPending: null,
@@ -997,6 +999,7 @@ beforeEach(() => {
 		rename: vi.fn(() => true),
 		sendChat: vi.fn(() => true),
 		startDraw: vi.fn(() => true),
+		finishPinball: vi.fn(() => true),
 		setDriveHeld: vi.fn(),
 		nextRound: vi.fn(() => true),
 		updateCandidates: vi.fn(() => true),

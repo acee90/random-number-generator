@@ -1,0 +1,251 @@
+.pinball-stage {
+	--pinball-pin: #bfb5a8;
+	--pinball-board-h: min(130cqi, clamp(18rem, 65svh, 42rem));
+	--pinball-list-max-h: 10rem;
+	--paper-ink: var(--ink);
+	--paper-muted: var(--muted);
+	--paper-edge: var(--line);
+	--paper-sheet: var(--card);
+	--paper-green: var(--ink);
+	container-type: inline-size;
+	position: relative;
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+	padding: 16px;
+	background: var(--card);
+	border-radius: var(--panel-radius);
+	color: var(--ink);
+}
+.pinball-toolbar {
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 8px;
+	flex-wrap: wrap;
+	min-width: 0;
+}
+.pinball-stage .picnic-options {
+	position: relative;
+	inset: auto;
+	flex-wrap: wrap;
+}
+.pinball-stage .picnic-sound {
+	position: static;
+	flex: none;
+	margin-inline-start: auto;
+}
+.pinball-stage .picnic-sound button {
+	background: var(--paper);
+}
+.pinball-stage .picnic-exclusion-group,
+.pinball-stage .picnic-options .picnic-history-button {
+	background: var(--paper);
+}
+.pinball-stage .picnic-exclusion-group:has(.picnic-exclusion[data-disabled]) {
+	background: var(--surface);
+}
+.pinball-body {
+	position: relative;
+	isolation: isolate;
+	min-width: 0;
+}
+.pinball-winner-bar {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+.pinball-winner {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	margin: 0;
+	font-size: 1.125rem;
+	font-weight: 750;
+	overflow-wrap: anywhere;
+}
+.pinball-winner svg {
+	flex: none;
+}
+.pinball-countdown {
+	padding: 6px 10px;
+	border-radius: var(--control-radius);
+	background: var(--primary);
+	color: var(--primary-foreground);
+	font-size: 0.875rem;
+	font-weight: 700;
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+.pinball-body:not([data-result]) .pinball-winner-bar {
+	position: absolute;
+	inset: 8px auto auto 8px;
+	max-width: calc(100% - 16px);
+}
+.pinball-body:not([data-result]) .pinball-winner {
+	padding: 8px 12px;
+	border-radius: var(--control-radius);
+	background: var(--brand-gold);
+}
+.pinball-body[data-result] .pinball-winner-bar {
+	margin-block-end: 12px;
+}
+.pinball-stage .course {
+	display: block;
+	width: 100%;
+	height: var(--pinball-board-h);
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+.pinball-list {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 8px;
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+.pinball-list h3 {
+	margin: 0;
+	padding: 4px 8px 8px;
+	font-size: 0.875rem;
+	font-weight: 700;
+}
+.pinball-reduced-note {
+	margin: 0 8px 8px;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	color: var(--muted);
+}
+.pinball-list ol {
+	display: grid;
+	align-content: start;
+	gap: 2px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	overflow: auto;
+	scrollbar-width: thin;
+	max-height: var(--pinball-list-max-h);
+	scrollbar-gutter: stable;
+	overscroll-behavior: contain;
+}
+.pinball-list ol:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 0;
+}
+.pinball-list li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding: 4px 8px;
+	border-radius: 8px;
+	font-size: 0.875rem;
+	line-height: 1.2;
+}
+.pinball-list li[data-lead] {
+	background: var(--slot-highlight);
+	font-weight: 700;
+}
+.pinball-list li[data-retired] {
+	color: var(--muted);
+}
+.pinball-list li[data-retired] i {
+	filter: grayscale(0.45);
+	opacity: 0.72;
+}
+.pinball-retired-rank {
+	color: var(--muted);
+	text-align: center;
+}
+.pinball-list small.pinball-retired-label {
+	color: var(--destructive);
+	font-weight: 650;
+}
+.pinball-list li strong {
+	min-width: 2.1em;
+	font-variant-numeric: tabular-nums;
+}
+.pinball-list li span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.pinball-list i {
+	flex: none;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	width: 24px;
+	height: 24px;
+	color: var(--ink);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-style: normal;
+	font-weight: 750;
+	font-variant-numeric: tabular-nums;
+}
+.pinball-list small {
+	margin-inline-start: auto;
+	color: var(--muted);
+	white-space: nowrap;
+	font-variant-numeric: tabular-nums;
+}
+.pinball-start {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+}
+.pinball-note {
+	margin: 0;
+	font-size: 0.8125rem;
+	line-height: 1.45;
+	text-align: center;
+	color: var(--muted);
+}
+.pinball-body[data-result] .pinball-list ol {
+	max-height: 16rem;
+}
+.pinball-list[data-overlay] {
+	position: absolute;
+	inset: auto 8px 8px auto;
+	max-inline-size: min(17rem, calc(100% - 16px));
+	flex-direction: column-reverse;
+	align-items: end;
+	padding: 0;
+	border: 1px solid var(--line);
+	background: var(--card);
+}
+.pinball-ranking-toggle span {
+	min-inline-size: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+.pinball-ranking-toggle {
+	max-inline-size: 100%;
+}
+.pinball-ranking-toggle[aria-expanded="false"] svg:last-child {
+	transform: rotate(180deg);
+}
+.pinball-list[data-overlay]:has([aria-expanded="true"]) {
+	inline-size: min(17rem, calc(100% - 16px));
+}
+.pinball-list[data-overlay] ol {
+	align-self: stretch;
+	max-block-size: min(13rem, calc(var(--pinball-board-h) - 6rem));
+	margin: 4px;
+}
+.pinball-list ol[hidden] {
+	display: none;
+}
+.pinball-list h3 {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 8px;
+}
+.pinball-list h3 small {
+	font-weight: 500;
+}

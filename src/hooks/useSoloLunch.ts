@@ -332,13 +332,16 @@ export function useSoloLunch(
 		if (updateRoomDrive(next, drawId, message, now)) commit(next);
 	};
 
+	const pinballFrames = useRef<import("@/lib/pinball").PinballFrame[]>([]);
 	const room = {
+		pinballFrames,
 		snapshot: { ...snapshot, ...visibleRoomExclusions(snapshot) },
 		self,
 		connection: snapshot.status === "closed" ? "closed" : "connected",
 		nickname: self.name,
 		error,
 		startPending: snapshot.status === "fetching",
+		finishPinballPending: false,
 		nextPending: false,
 		candidatesPending: false,
 		mutationPending: null,
@@ -346,6 +349,7 @@ export function useSoloLunch(
 		clockOffset: 0,
 		serverNow: Date.now,
 		startDraw,
+		finishPinball: () => false,
 		setDriveHeld,
 		nextRound,
 		vote,

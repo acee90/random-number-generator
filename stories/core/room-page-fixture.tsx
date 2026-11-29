@@ -402,6 +402,9 @@ export function RoomPageFixtureProvider({
 		return true;
 	}
 	const room: RoomState = {
+		pinballFrames: { current: [] },
+		finishPinballPending: false,
+		finishPinball: () => false,
 		...frame,
 		snapshot: options.entryLoading
 			? null

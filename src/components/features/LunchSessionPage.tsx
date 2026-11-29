@@ -285,16 +285,22 @@ export default function LunchSessionPage({
 	const awaitingEntry =
 		!closed && (room.entryLoading || room.waitingForEntry || room.entryPending);
 	const presentationScope = closed || awaitingEntry ? null : roomId;
+	const soundDrawId =
+		driveId ??
+		(viewMode === "pinball" && fetching ? "pinball-live" : undefined);
+	const soundPhase = showResult
+		? "result"
+		: (viewMode === "pinball" && fetching) ||
+				(spinning &&
+					(!displayedDraw || room.serverNow() < getSpinDeadline(displayedDraw)))
+			? "spinning"
+			: null;
 	const sound = useDrawSound(
 		presentationScope,
-		connected && (view === "wheel" || viewMode === "slot-v1"),
-		driveId,
-		showResult
-			? "result"
-			: spinning &&
-					(!displayedDraw || room.serverNow() < getSpinDeadline(displayedDraw))
-				? "spinning"
-				: null,
+		connected &&
+			(view === "wheel" || viewMode === "slot-v1" || viewMode === "pinball"),
+		soundDrawId,
+		soundPhase,
 		viewMode,
 	);
 	useEffect(() => {
@@ -557,7 +563,9 @@ export default function LunchSessionPage({
 					: winner
 						? `추첨 결과: ${winner.name}`
 						: isHost
-							? "돌리기 버튼으로 추첨을 시작하세요."
+							? viewMode === "pinball"
+								? "경주 시작 버튼으로 핀볼 경주를 시작하세요."
+								: "돌리기 버튼으로 추첨을 시작하세요."
 							: hostOnline
 								? "방장이 추첨을 시작하면 결과를 함께 볼 수 있습니다."
 								: "방장이 오프라인입니다. 방장이 돌아오면 추첨을 시작할 수 있습니다.";
@@ -651,6 +659,7 @@ export default function LunchSessionPage({
 							{sound.error}
 						</output>
 						<RoomGameWorkspace
+							online={!solo}
 							chatCollapsed={solo ? undefined : chatCollapsed}
 							active={viewMode}
 							pendingTarget={switchPendingTarget ?? undefined}
@@ -709,7 +718,7 @@ export default function LunchSessionPage({
 									}
 									onStart={start}
 								>
-									{(requestStart, exclusion) => (
+									{(requestStart, exclusion, gameCandidates) => (
 										<section
 											id={`${id}-draw-panel`}
 											className="room-draw-panel"
@@ -720,6 +729,20 @@ export default function LunchSessionPage({
 												{viewLabel}
 											</h2>
 											<RoomGameStage
+												gameCandidates={gameCandidates}
+												pinballFrames={room.pinballFrames}
+												pinballNumbers={places.map((place, index) => {
+													const roomIndex = snapshot?.candidates.findIndex(
+														(candidate) => candidate.id === place.id,
+													);
+													return roomIndex !== undefined &&
+														roomIndex >= 0 &&
+														roomIndex < 99
+														? roomIndex + 1
+														: index + 1;
+												})}
+												onFinishPinball={room.finishPinball}
+												finishPinballPending={room.finishPinballPending}
 												viewMode={viewMode}
 												activeDraw={displayedDraw}
 												drive={drive}

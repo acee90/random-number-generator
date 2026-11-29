@@ -24,6 +24,7 @@ import {
 	roomEntryInfoPath,
 	roomHistoryPath,
 } from "@/lib/lunchRoomRequest.server";
+import { maxPinballCandidates } from "@/lib/pinball";
 import {
 	hydrateRoomDrawMetadata,
 	visibleRoomExclusions,
@@ -34,6 +35,7 @@ import {
 	beginRoomDraw,
 	castRoomVote,
 	createRoomSnapshot,
+	finishPinballDraw,
 	finishRoomDraw,
 	getRoomArchiveDraws,
 	type LifecycleCommand,
@@ -140,6 +142,8 @@ export class LunchRoomServer extends Server<RoomEnv> {
 	private checkedSnapshotCapacityKey: string | null = null;
 	private drawEntropyRefreshing = false;
 	private drawEntropyRetryAt = 0;
+	private pinballWinnerRound: string | null = null;
+	private pinballEarlyFinishRound: string | null = null;
 
 	private exclusive<T>(work: () => Promise<T>): Promise<T> {
 		const task = this.mutationQueue.then(work);
@@ -636,6 +640,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					await this.changeDrive(connection, message, receivedAt);
 					break;
 				case "start":
+				case "finish-pinball":
 				case "next":
 				case "candidates":
 					if (
@@ -646,7 +651,9 @@ export class LunchRoomServer extends Server<RoomEnv> {
 							connection,
 							"HOST_REQUIRED",
 							"방장만 추첨 조건을 바꾸거나 시작할 수 있습니다.",
-							message.type === "start" || message.type === "next"
+							message.type === "start" ||
+								message.type === "finish-pinball" ||
+								message.type === "next"
 								? message.id
 								: undefined,
 						);
@@ -654,6 +661,8 @@ export class LunchRoomServer extends Server<RoomEnv> {
 					}
 					if (message.type === "start")
 						await this.beginDraw(connection, message);
+					else if (message.type === "finish-pinball")
+						this.finishPinballEarly(connection, message);
 					else if (message.type === "next")
 						await this.nextRound(connection, message);
 					else await this.changeCandidates(connection, message.ids);
@@ -1213,11 +1222,28 @@ export class LunchRoomServer extends Server<RoomEnv> {
 			);
 			return;
 		}
+		const pinball = drawInput.viewMode === "pinball";
+		if (
+			pinball &&
+			(candidates.length > maxPinballCandidates ||
+				message.driveId ||
+				message.spinPower)
+		) {
+			this.sendError(
+				connection,
+				"INVALID_PINBALL_START",
+				"핀볼 경주는 후보 1~30개로 시작할 수 있어요.",
+				requestId,
+			);
+			return;
+		}
 		const before = structuredClone(this.room);
 		const prepared = this.room.drawEntropy;
-		const reserved = reserveRoomEntropy(prepared, requestedAt);
+		const reserved = pinball
+			? undefined
+			: reserveRoomEntropy(prepared, requestedAt);
 		// Consume these words in the same durable write as the start request.
-		if (prepared && (!reserved || !prepared.seeds.length))
+		if (!pinball && prepared && (!reserved || !prepared.seeds.length))
 			delete this.room.drawEntropy;
 		this.room.processedStarts = [
 			...this.room.processedStarts,
@@ -1261,12 +1287,120 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		await this.scheduleAlarm();
 	}
 
+	private finishPinballEarly(
+		connection: Connection<SocketState>,
+		message: Extract<ClientMessage, { type: "finish-pinball" }>,
+	) {
+		if (!this.room) return;
+		if (
+			this.room.snapshot.status !== "fetching" ||
+			this.room.snapshot.viewMode !== "pinball" ||
+			this.room.pendingStartId !== message.round
+		) {
+			if (this.room.snapshot.draw?.id === message.round) {
+				this.sendSnapshot(connection);
+				this.send(connection, { type: "ack", requestId: message.id });
+				return;
+			}
+			this.sendError(
+				connection,
+				"PINBALL_NOT_RUNNING",
+				"진행 중인 핀볼 경주가 없습니다.",
+				message.id,
+			);
+			return;
+		}
+		if (this.pinballWinnerRound !== message.round) {
+			this.sendError(
+				connection,
+				"PINBALL_NO_WINNER",
+				"1등이 골인한 뒤 결과를 확정할 수 있어요.",
+				message.id,
+			);
+			return;
+		}
+		this.pinballEarlyFinishRound = message.round;
+		this.send(connection, { type: "ack", requestId: message.id });
+	}
+
 	private async completeDraw(
 		requestId: string,
 		drawInput: ReturnType<typeof prepareRoomDraw>,
 		reserved: EntropyBatch | undefined,
 	) {
 		try {
+			if (drawInput.viewMode === "pinball") {
+				this.pinballWinnerRound = null;
+				this.pinballEarlyFinishRound = null;
+				try {
+					const { runPinball } = await import("./pinball.server");
+					const result = await runPinball(
+						requestId,
+						drawInput.candidates.length,
+						(frame) => {
+							if (
+								!this.room ||
+								this.room.pendingStartId !== requestId ||
+								this.room.snapshot.status !== "fetching"
+							)
+								throw Error("Race cancelled");
+							if (frame.finishes.length > 0)
+								this.pinballWinnerRound = requestId;
+							const payload = JSON.stringify(frame);
+							for (const peer of this.getConnections<SocketState>()) {
+								if (peer.state?.participant && !peer.state.closing) {
+									try {
+										peer.send(payload);
+									} catch {
+										/* Closed during broadcast. */
+									}
+								}
+							}
+						},
+						() => this.pinballEarlyFinishRound === requestId,
+					);
+					await this.exclusive(async () => {
+						if (
+							(await this.expireIfNeeded()) ||
+							!this.room ||
+							this.room.pendingStartId !== requestId
+						)
+							return;
+						const before = structuredClone(this.room);
+						finishPinballDraw(
+							this.room.snapshot,
+							drawInput,
+							requestId,
+							result.startedAt,
+							result.ranking,
+							{
+								assignedAt: result.assignedAt,
+								finishedAt: result.finishedAt,
+								finishedCount: result.finishedCount,
+							},
+						);
+						this.room.pendingStartId = null;
+						this.appendSystemEvent(
+							"draw-finished",
+							`핀볼 우승: ${drawInput.candidates[result.ranking[0]].name}`,
+						);
+						try {
+							await this.save();
+						} catch (error) {
+							this.room = before;
+							throw error;
+						}
+						this.publish();
+						await this.scheduleAlarm();
+					});
+				} finally {
+					if (this.pinballWinnerRound === requestId)
+						this.pinballWinnerRound = null;
+					if (this.pinballEarlyFinishRound === requestId)
+						this.pinballEarlyFinishRound = null;
+				}
+				return;
+			}
 			const result = await drawFromPreparedEntropy(
 				drawInput.candidates.length - 1,
 				reserved,

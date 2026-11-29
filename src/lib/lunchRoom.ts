@@ -7,6 +7,11 @@ import {
 	sampleLunchPlaces,
 } from "./lunch";
 import {
+	isPinballFrame,
+	maxPinballCandidates,
+	type PinballFrame,
+} from "./pinball";
+import {
 	getSpinDeadline,
 	getSpinLanding,
 	getSpinSlotIndex,
@@ -113,6 +118,8 @@ export interface RoomExclusionRecord {
 }
 
 export interface RoomDraw {
+	pinballRanking?: number[];
+	pinballFinishedCount?: number;
 	viewMode?: DrawView;
 	id: string;
 	candidates: LunchPlace[];
@@ -293,6 +300,7 @@ export type ClientMessage =
 	| { type: "room-close"; id: string }
 	| { type: "chat"; id: string; text: string; diagnosticId?: string }
 	| ({ type: "start"; id: string } & RoomDrawStartOptions)
+	| { type: "finish-pinball"; id: string; round: string }
 	| { type: "drive"; drawId: string; held: boolean; sequence: number }
 	| { type: "next"; id: string; drawId: string; editCandidates?: boolean }
 	| { type: "vote"; id: string; drawId: string; vote: "up" | "down" }
@@ -417,6 +425,7 @@ function parseChatTrace(value: unknown): ChatTrace | undefined {
 }
 
 export type ServerMessage =
+	| PinballFrame
 	| {
 			type: "chat-ack" | "chat-message";
 			roomId: string;
@@ -709,6 +718,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 					}
 				: null;
 		}
+		case "finish-pinball":
+			return isId(value.id) && isId(value.round)
+				? { type: "finish-pinball", id: value.id, round: value.round }
+				: null;
 		case "drive":
 			return isId(value.drawId) &&
 				typeof value.held === "boolean" &&
@@ -976,8 +989,10 @@ function parseDraw(value: unknown): RoomDraw | null {
 			!isVersion(value.candidateSetVersion)) ||
 		(value.spinPower !== undefined && !isRoomSpinPower(value.spinPower)) ||
 		typeof value.durationMs !== "number" ||
-		(value.durationMs !== getRoomDrawDuration(value.spinPower) &&
-			!(value.spinPower === undefined && value.durationMs === 7200)) ||
+		(value.viewMode === "pinball"
+			? !Number.isSafeInteger(value.durationMs) || value.durationMs < 1
+			: value.durationMs !== getRoomDrawDuration(value.spinPower) &&
+				!(value.spinPower === undefined && value.durationMs === 7200)) ||
 		value.fromRotation !== 0 ||
 		typeof value.toRotation !== "number" ||
 		!Number.isFinite(value.toRotation) ||
@@ -996,6 +1011,27 @@ function parseDraw(value: unknown): RoomDraw | null {
 		!Number.isSafeInteger(value.winnerIndex) ||
 		value.winnerIndex < 0 ||
 		value.winnerIndex >= candidates.length
+	)
+		return null;
+	const ranking = value.pinballRanking;
+	const finishedCount = value.pinballFinishedCount;
+	if (
+		value.viewMode === "pinball"
+			? value.drive !== undefined ||
+				!Array.isArray(ranking) ||
+				ranking.length !== candidates.length ||
+				ranking.length > maxPinballCandidates ||
+				new Set(ranking).size !== ranking.length ||
+				ranking[0] !== value.winnerIndex ||
+				!ranking.every(
+					(i) => Number.isInteger(i) && i >= 0 && i < candidates.length,
+				) ||
+				(finishedCount !== undefined &&
+					(typeof finishedCount !== "number" ||
+						!Number.isInteger(finishedCount) ||
+						finishedCount < 1 ||
+						finishedCount > ranking.length))
+			: ranking !== undefined || finishedCount !== undefined
 	)
 		return null;
 	const toRotation = getRoomDrawRotation(
@@ -1065,6 +1101,12 @@ function parseDraw(value: unknown): RoomDraw | null {
 	)
 		return null;
 	return {
+		...(value.viewMode === "pinball" && {
+			pinballRanking: ranking as number[],
+			...(finishedCount === undefined
+				? {}
+				: { pinballFinishedCount: finishedCount as number }),
+		}),
 		id: value.id,
 		candidates,
 		winnerIndex: value.winnerIndex,
@@ -1573,6 +1615,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 	const value = parseJson(raw, lunchRoomLimits.maxServerMessageBytes);
 	if (!isRecord(value)) return null;
 	switch (value.type) {
+		case "pinball":
+			return isPinballFrame(value) ? value : null;
 		case "ack":
 			return isId(value.requestId)
 				? { type: "ack", requestId: value.requestId }

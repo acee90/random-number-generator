@@ -1,6 +1,7 @@
 import {
 	type ComponentProps,
 	type CSSProperties,
+	type ReactNode,
 	type RefObject,
 	useEffect,
 	useId,
@@ -14,6 +15,7 @@ import { type FeedbackOptions, useRoomFeedback } from "@/hooks/useRoomFeedback";
 import { useSpinInput } from "@/hooks/useSpinInput";
 import { type DrawView, defaultDrawView, readDrawView } from "@/lib/drawView";
 import type { RoomDraw } from "@/lib/lunchRoom";
+import type { PinballFrame } from "@/lib/pinball";
 import { getSpinDeadline, type SpinDrive } from "@/lib/spinDrive";
 import DrawPresentationControls from "./DrawPresentationControls";
 import type { SpinAdjustment } from "./game-art/spin-motion";
@@ -26,6 +28,7 @@ import {
 	wheelControl,
 } from "./picnic/layout";
 import { PicnicArt } from "./picnic/PicnicArt";
+import PinballStage from "./pinball/PinballStage";
 import { roomCandidateNumbers } from "./RoomCandidateList";
 import { RoomFeedbackDetails } from "./RoomDrawFeedback";
 import RoomExclusionPanel, {
@@ -39,6 +42,11 @@ type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
 	draw: RoomDraw | null;
 	viewMode?: DrawView;
+	gameCandidates?: ReactNode;
+	pinballFrames?: RefObject<PinballFrame[]>;
+	pinballNumbers?: readonly number[];
+	onFinishPinball?: (round: string) => boolean;
+	finishPinballPending?: boolean;
 	/** Frozen round used by the animation before draw is released to voting. */
 	activeDraw?: RoomDraw | null;
 	clockOffset?: number;
@@ -101,6 +109,11 @@ export default function RoomGameStage({
 	draw,
 	viewMode,
 	activeDraw,
+	gameCandidates,
+	pinballFrames,
+	pinballNumbers,
+	onFinishPinball,
+	finishPinballPending = false,
 	clockOffset = 0,
 	drive,
 	driveAdjustment,
@@ -307,6 +320,58 @@ export default function RoomGameStage({
 			<DrawPresentationControls sound={sound} />
 		</div>
 	);
+	if (mode === "pinball" && wheel) {
+		return (
+			<PinballStage
+				key={draw?.id ?? "race"}
+				candidates={wheel.candidates}
+				numbers={pinballNumbers}
+				frames={pinballFrames}
+				ranking={draw?.pinballRanking}
+				finishedCount={draw?.pinballFinishedCount}
+				running={phase === "fetching" || phase === "spinning"}
+				canStart={hostCanStart}
+				host={isHost}
+				start={wheel.onDraw}
+				onFinish={onFinishPinball}
+				finishing={finishPinballPending}
+				buttonRef={wheel.buttonRef}
+				titleRef={titleRef}
+				clockOffset={clockOffset}
+				reduced={Boolean(reducedMotion)}
+				options={
+					<>
+						{gameCandidates}
+						{options}
+					</>
+				}
+				sound={soundControl}
+				actions={
+					<>
+						{draw && showVoting && (
+							<RoomFeedbackDetails
+								draw={draw}
+								{...voting}
+								isHost={isHost}
+								mode="results"
+								feedback={feedback}
+								reducedMotion={reducedMotion}
+							/>
+						)}
+						{draw && showNext && (
+							<RoomResultActions
+								canRedraw={canRedraw}
+								disabled={resultDisabled}
+								nextPending={nextPending}
+								onNext={onNext}
+								onRedraw={onRedraw}
+							/>
+						)}
+					</>
+				}
+			/>
+		);
+	}
 	if (slot && wheel) {
 		return (
 			<div data-own-choice={feedback.ownChoice}>

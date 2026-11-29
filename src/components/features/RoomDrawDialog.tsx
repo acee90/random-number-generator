@@ -34,9 +34,9 @@ export function roomDrawCopyText(
 		`추첨 ID: ${draw.id}`,
 		`후보 목록 버전: ${draw.listVersion}`,
 		`추첨 요청: ${draw.requestedAt === undefined ? "이전 기록에는 요청 시각이 없습니다" : new Date(draw.requestedAt).toISOString()}`,
-		`난수 결과 생성: ${new Date(draw.timestamp).toISOString()}`,
+		`${draw.pinballRanking ? "출발 위치 배정" : "난수 결과 생성"}: ${new Date(draw.timestamp).toISOString()}`,
 		`${drawViewLabels[readDrawView(draw.viewMode)]} 시작: ${new Date(draw.startedAt).toISOString()}`,
-		`공개 예정 시각: ${Number.isFinite(revealAt) ? new Date(revealAt).toISOString() : "회전 중"}`,
+		`${draw.pinballRanking ? "경기 종료 시각" : "공개 예정 시각"}: ${Number.isFinite(revealAt) ? new Date(revealAt).toISOString() : "회전 중"}`,
 		`난수 출처: ${getSourceDisplayName(draw.source)}`,
 		...(solo || draw.votes === undefined
 			? []
@@ -64,11 +64,28 @@ export function roomDrawCopyText(
 								)),
 				]),
 		"",
-		`후보와 확률 (${draw.probabilities ? "당시 기록된 확률" : "후보 수에 따른 균등 추첨 기준으로 계산"}):`,
-		...draw.candidates.map(
-			(place, index) =>
-				`${index + 1}. ${place.name} (${place.category}) — ${probabilityLabel(draw, index)}`,
-		),
+		...(draw.pinballRanking
+			? [
+					draw.pinballFinishedCount !== undefined &&
+					draw.pinballFinishedCount < draw.pinballRanking.length
+						? `최종 순위 (${draw.pinballFinishedCount}/${draw.pinballRanking.length} 골인 · 나머지 리타이어)`
+						: "골인 순위",
+					...draw.pinballRanking.map((i, k) => {
+						const crossed =
+							draw.pinballFinishedCount === undefined ||
+							k < draw.pinballFinishedCount;
+						return crossed
+							? `${k + 1}위 · ${draw.candidates[i].name}`
+							: `리타이어 · ${draw.candidates[i].name}`;
+					}),
+				]
+			: [
+					`후보와 확률 (${draw.probabilities ? "당시 기록된 확률" : "후보 수에 따른 균등 추첨 기준으로 계산"}):`,
+					...draw.candidates.map(
+						(place, index) =>
+							`${index + 1}. ${place.name} (${place.category}) — ${probabilityLabel(draw, index)}`,
+					),
+				]),
 	].join("\n");
 }
 
@@ -79,14 +96,25 @@ export function RoomDrawRecordBody({
 	draw: RoomDraw;
 	solo?: boolean;
 }) {
+	const pinballRanking = draw.pinballRanking;
+	const pinballPartial =
+		pinballRanking !== undefined &&
+		draw.pinballFinishedCount !== undefined &&
+		draw.pinballFinishedCount < pinballRanking.length;
 	const times = [
 		{ label: "추첨 요청", value: draw.requestedAt },
-		{ label: "난수 결과 생성", value: draw.timestamp },
+		{
+			label: draw.pinballRanking ? "출발 위치 배정" : "난수 결과 생성",
+			value: draw.timestamp,
+		},
 		{
 			label: `${drawViewLabels[readDrawView(draw.viewMode)]} 시작`,
 			value: draw.startedAt,
 		},
-		{ label: "공개 예정 시각", value: getSpinDeadline(draw) },
+		{
+			label: draw.pinballRanking ? "경기 종료 시각" : "공개 예정 시각",
+			value: getSpinDeadline(draw),
+		},
 	];
 	return (
 		<div className="room-record-details">
@@ -149,20 +177,52 @@ export function RoomDrawRecordBody({
 					)}
 				</>
 			)}
-			<h4>후보와 확률</h4>
-			<p className="room-probability-note">
-				{draw.probabilities
-					? "당시 기록된 후보별 확률입니다."
-					: "이전 기록은 후보 수에 따른 균등 추첨 기준으로 계산했습니다."}
-			</p>
-			<ol className="room-draw-candidates">
-				{draw.candidates.map((place, index) => (
-					<li key={place.id}>
-						<strong>{place.name}</strong>
-						<span>{probabilityLabel(draw, index)}</span>
-					</li>
-				))}
-			</ol>
+			{pinballRanking ? (
+				<>
+					<h4>{pinballPartial ? "최종 순위" : "골인 순위"}</h4>
+					{pinballPartial && draw.pinballFinishedCount !== undefined && (
+						<p className="room-probability-note">
+							{draw.pinballFinishedCount} / {pinballRanking.length} 골인 ·
+							나머지 {pinballRanking.length - draw.pinballFinishedCount}개
+							리타이어
+						</p>
+					)}
+					<ol className="room-draw-candidates">
+						{pinballRanking.map((index, rank) => {
+							const crossed =
+								draw.pinballFinishedCount === undefined ||
+								rank < draw.pinballFinishedCount;
+							return (
+								<li key={draw.candidates[index]?.id ?? index}>
+									<strong>{draw.candidates[index].name}</strong>
+									<span>
+										{crossed
+											? `${rank + 1}위${pinballPartial ? " · 골인" : ""}`
+											: "리타이어"}
+									</span>
+								</li>
+							);
+						})}
+					</ol>
+				</>
+			) : (
+				<>
+					<h4>후보와 확률</h4>
+					<p className="room-probability-note">
+						{draw.probabilities
+							? "당시 기록된 후보별 확률입니다."
+							: "이전 기록은 후보 수에 따른 균등 추첨 기준으로 계산했습니다."}
+					</p>
+					<ol className="room-draw-candidates">
+						{draw.candidates.map((place, index) => (
+							<li key={place.id}>
+								<strong>{place.name}</strong>
+								<span>{probabilityLabel(draw, index)}</span>
+							</li>
+						))}
+					</ol>
+				</>
+			)}
 		</div>
 	);
 }
