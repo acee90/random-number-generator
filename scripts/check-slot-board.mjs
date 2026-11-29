@@ -9,7 +9,7 @@ const browser = await chromium.launch(
 		: { channel: "chrome" },
 );
 
-// Read just the light-colored lettering in the center row, away from the borders and brass marks.
+// Sample the label ink in the center row, away from the reel marks.
 function readLetters() {
 	const canvas = document.querySelector(".slot-art[data-painted]");
 	const drum = document.querySelector(".slot-drum").getBoundingClientRect();
@@ -23,10 +23,18 @@ function readLetters() {
 			Math.floor((drum.width - 80) * scale),
 			Math.floor((drum.height / 3 - 4) * scale),
 		).data;
+	const color = getComputedStyle(document.querySelector(".slot-name")).color;
+	const [red, green, blue] = color.match(/[\d.]+/g).map(Number);
 	let hash = 0,
 		count = 0;
 	for (let p = 0; p < pixels.length; p += 4) {
-		if (pixels[p] < 190 || pixels[p + 1] < 155 || pixels[p + 2] < 110) continue;
+		if (
+			Math.abs(pixels[p] - red) > 45 ||
+			Math.abs(pixels[p + 1] - green) > 45 ||
+			Math.abs(pixels[p + 2] - blue) > 45 ||
+			pixels[p + 3] < 230
+		)
+			continue;
 		hash = (Math.imul(hash, 31) + p) >>> 0;
 		count++;
 	}

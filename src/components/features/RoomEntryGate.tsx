@@ -4,7 +4,6 @@ import {
 	CircleX,
 	LoaderCircle,
 	TriangleAlert,
-	UserRound,
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -26,6 +25,7 @@ import {
 } from "@/lib/lunchRoom";
 import { readLunchRoomName } from "@/lib/lunchRoomClient";
 import ClosedRoomHistory, { RoomTerminalActions } from "./ClosedRoomHistory";
+import RoomIllustration from "./RoomIllustration";
 import "./room-entry.css";
 
 export default function RoomEntryGate({
@@ -90,6 +90,9 @@ export default function RoomEntryGate({
 				className="room-entry-card room-closed-entry"
 				aria-labelledby={`${id}-closed-title`}
 			>
+				<div className="room-art-banner">
+					<RoomIllustration variant="archive" />
+				</div>
 				<h1 id={`${id}-closed-title`}>방이 종료되었습니다</h1>
 				<p>
 					방장이 방을 종료했습니다. 남아 있는 추첨 기록을 확인하고 저장할 수
@@ -140,14 +143,12 @@ export default function RoomEntryGate({
 
 	return (
 		<section className="room-entry-card" aria-labelledby={`${id}-title`}>
-			<header className="room-entry-heading">
-				<div className="room-entry-icon" aria-hidden="true">
-					<UserRound size={24} />
-				</div>
+			<header className="room-entry-heading room-art-banner">
 				<div className="room-entry-title-block">
 					<p className="room-entry-eyebrow">추첨방 입장</p>
 					<h1 id={`${id}-title`}>{entryInfo.title ?? "점심 추첨방"}</h1>
 				</div>
+				<RoomIllustration variant="invite" />
 			</header>
 			<form
 				className="room-entry-form"

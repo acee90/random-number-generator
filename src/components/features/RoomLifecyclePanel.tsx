@@ -49,6 +49,7 @@ import CandidateListSaveDialog from "./CandidateListSaveDialog";
 import RoomCandidateAuthor from "./RoomCandidateAuthor";
 import RoomCandidateEditor from "./RoomCandidateEditor";
 import type { ExclusionOptions } from "./RoomExclusionPanel";
+import RoomIllustration from "./RoomIllustration";
 import "./room-lifecycle.css";
 
 type Room = ReturnType<typeof useLunchRoom>;
@@ -787,6 +788,10 @@ export default function RoomLifecyclePanel({
 			)}
 			{listScreen ? (
 				<div className="room-intake-screen">
+					<div className="room-art-banner room-list-banner">
+						<strong>{drawViewLabels[switchTarget ?? viewMode]}</strong>
+						<RoomIllustration variant="list" />
+					</div>
 					{!isHost && (
 						<p className="room-intake-description">
 							{phase === "editing"

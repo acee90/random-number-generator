@@ -27,7 +27,7 @@ export const Route = createRootRoute({
 			},
 			{
 				name: "theme-color",
-				content: "#d6f266",
+				content: "#f4f3ef",
 			},
 		],
 		links: [

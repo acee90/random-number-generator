@@ -19,7 +19,7 @@
 	margin-bottom: 14px;
 	font-size: 16px;
 	font-weight: 600;
-	color: var(--ink, #272b24);
+	color: var(--ink);
 }
 
 .lotto-mode-options {
@@ -34,15 +34,15 @@
 	gap: 12px;
 	min-width: 0;
 	padding: 16px;
-	border: 1px solid var(--section-line);
+	border: 1px solid transparent;
 	border-radius: var(--panel-radius);
-	background: #fff;
+	background: var(--paper);
 	cursor: pointer;
 }
 
 .lotto-mode-card.is-selected {
-	border-color: var(--ink);
-	background: var(--lime);
+	border-color: transparent;
+	background: var(--brand-gold);
 }
 
 .lotto-mode-card[data-disabled="true"] {
@@ -56,7 +56,7 @@
 	gap: 9px;
 	font-size: 15px;
 	line-height: 1.5;
-	color: var(--ink, #272b24);
+	color: var(--ink);
 }
 
 .lotto-mode-title input {
@@ -64,12 +64,12 @@
 	height: 18px;
 	flex-shrink: 0;
 	margin: 0;
-	accent-color: #607c32;
+	accent-color: var(--ink);
 }
 
 .lotto-mode-title svg {
 	flex-shrink: 0;
-	color: #40532d;
+	color: var(--ink);
 }
 
 .lotto-mode-title strong {
@@ -80,19 +80,19 @@
 	font-size: 13px;
 	font-weight: 400;
 	line-height: 1.85;
-	color: #40532d;
+	color: var(--ink);
 }
 
 .lotto-strategy-summary {
 	margin: 18px 0 0;
 	padding: 12px 0;
 	border: 0;
-	border-block: 1px solid var(--line);
+
 	border-radius: 0;
 	background: transparent;
 	font-size: 14px;
 	line-height: 1.85;
-	color: #50693b;
+	color: var(--muted);
 }
 
 .lotto-strategy-summary strong {
@@ -102,17 +102,17 @@
 .lotto-fixed-fieldset {
 	margin-top: 25px;
 	padding: 22px;
-	border: 1px solid var(--section-line);
+	border: 1px solid transparent;
 	border-radius: var(--panel-radius);
-	background: #fff;
+	background: var(--paper);
 }
 
 .lotto-fixed-fieldset > legend {
 	margin-bottom: 0;
 	padding: 4px 8px;
 	margin-inline-start: -8px;
-	border: 1px solid var(--section-line);
-	background: var(--lime);
+	border: 1px solid transparent;
+	background: var(--brand-gold);
 }
 
 .lotto-fixed-heading {
@@ -127,7 +127,7 @@
 	margin: 0;
 	font-size: 14px;
 	line-height: 1.8;
-	color: #536d3e;
+	color: var(--muted);
 }
 
 .lotto-fixed-selection {
@@ -143,12 +143,12 @@
 	font-size: 13px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	color: #48672e;
+	color: var(--ink);
 }
 
 .lotto-fixed-empty {
 	font-size: 13px;
-	color: #657754;
+	color: var(--muted);
 }
 
 .lotto-selected-chips {
@@ -164,13 +164,13 @@
 	gap: 7px;
 	min-height: 44px;
 	padding: 6px 10px;
-	border: 1px solid #73885b;
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
-	background: #edf4df;
+	background: var(--brand-gold);
 	font-size: 14px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	color: #344b21;
+	color: var(--ink);
 }
 
 .lotto-number-entry {
@@ -179,7 +179,7 @@
 }
 
 .lotto-number-entry > label {
-	color: #48672e;
+	color: var(--ink);
 }
 
 .lotto-entry-controls {
@@ -201,11 +201,11 @@
 	margin: 8px 0 0;
 	font-size: 12px;
 	line-height: 1.8;
-	color: #5e734a;
+	color: var(--muted);
 }
 
 .lotto-entry-error {
-	color: #7a3526;
+	color: var(--destructive);
 }
 
 .lotto-entry-error:empty {
@@ -217,11 +217,11 @@
 }
 
 .lotto-excluded-fieldset .lotto-number-entry > label {
-	color: #754738;
+	color: var(--muted);
 }
 
 .lotto-excluded-fieldset .lotto-entry-help {
-	color: #795b4f;
+	color: var(--muted);
 }
 
 .lotto-number-grid {
@@ -238,32 +238,32 @@
 	min-width: 0;
 	min-height: 48px;
 	padding: 9px 4px;
-	border: 1px solid var(--section-line);
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
-	background: #fff;
+	background: var(--card);
 	font-size: 18px;
 	font-weight: 600;
 	font-variant-numeric: tabular-nums;
-	color: #304426;
+	color: var(--ink);
 }
 
 .lotto-number-choice.is-selected {
-	border-color: var(--ink);
-	background: var(--lime, #d6f266);
+	border-color: transparent;
+	background: var(--brand-gold);
 	font-weight: 850;
-	color: #25391a;
+	color: var(--ink);
 }
 
 .lotto-number-choice:disabled:not(.is-selected) {
 	opacity: 0.4;
-	background: #edf0e6;
+	background: var(--surface);
 }
 
 .lotto-selection-limit {
 	margin: 12px 0 0;
 	font-size: 12px;
 	line-height: 1.8;
-	color: #5e734a;
+	color: var(--muted);
 }
 
 .lotto-spread-remainder {
@@ -272,7 +272,7 @@
 	gap: 11px;
 	margin-top: 21px;
 	padding-top: 19px;
-	border-top: 1px solid #dce5d1;
+	border-top: 1px solid transparent;
 	cursor: pointer;
 }
 
@@ -281,7 +281,7 @@
 	height: 19px;
 	flex-shrink: 0;
 	margin: 3px 0 0;
-	accent-color: #607c32;
+	accent-color: var(--ink);
 }
 
 .lotto-spread-remainder > span {
@@ -294,28 +294,28 @@
 	font-size: 14px;
 	font-weight: 600;
 	line-height: 1.8;
-	color: #334b25;
+	color: var(--ink);
 }
 
 .lotto-spread-remainder > span > span {
 	font-size: 12px;
 	font-weight: 400;
 	line-height: 1.8;
-	color: #5d734c;
+	color: var(--muted);
 }
 
 .lotto-strategy-note {
 	margin: 17px 0 0;
 	font-size: 12px;
 	line-height: 1.9;
-	color: #657754;
+	color: var(--muted);
 }
 
 .lotto-excluded-details {
 	margin-top: 25px;
-	border: 1px solid var(--section-line);
+	border: 1px solid transparent;
 	border-radius: var(--panel-radius);
-	background: #fff;
+	background: var(--paper);
 }
 
 .lotto-excluded-details > summary {
@@ -325,7 +325,7 @@
 	min-height: 64px;
 	padding: 17px 22px;
 	border-radius: var(--panel-radius);
-	background: #fcf1e9;
+	background: var(--accent);
 	list-style: none;
 	cursor: pointer;
 }
@@ -340,20 +340,20 @@
 	gap: 9px;
 	font-size: 16px;
 	font-weight: 600;
-	color: #613f34;
+	color: var(--muted);
 }
 
 .lotto-excluded-title svg,
 .lotto-excluded-chevron {
 	flex-shrink: 0;
-	color: #865143;
+	color: var(--muted);
 }
 
 .lotto-excluded-summary-count {
 	margin-inline-start: auto;
 	font-size: 13px;
 	font-variant-numeric: tabular-nums;
-	color: #865143;
+	color: var(--muted);
 }
 
 .lotto-excluded-details[open] .lotto-excluded-chevron {
@@ -369,7 +369,7 @@
 
 .lotto-excluded-fieldset .lotto-fixed-heading p,
 .lotto-excluded-fieldset .lotto-selection-limit {
-	color: #795b4f;
+	color: var(--muted);
 }
 
 .lotto-excluded-count {
@@ -377,14 +377,14 @@
 	font-weight: 650;
 	line-height: 1.8;
 	font-variant-numeric: tabular-nums;
-	color: #865143;
+	color: var(--muted);
 }
 
 .lotto-excluded-chip {
 	min-height: 44px;
-	border-color: #c8a89b;
-	background: #f6e3db;
-	color: #754738;
+	border-color: transparent;
+	background: var(--accent);
+	color: var(--muted);
 }
 
 .lotto-number-choice.is-unavailable,
@@ -393,10 +393,10 @@
 }
 
 .lotto-excluded-choice.is-excluded {
-	border-color: #9e5947;
-	background: #f6ded4;
+	border-color: transparent;
+	background: var(--ink);
 	font-weight: 850;
-	color: #7a3526;
+	color: var(--card);
 }
 
 .lotto-unavailable-mark {
@@ -406,16 +406,16 @@
 }
 
 @media (hover: hover) {
-	.lotto-mode-card:not([data-disabled="true"]):hover,
+	.lotto-mode-card:not(.is-selected):not([data-disabled="true"]):hover,
 	.lotto-selected-chip:not(:disabled):hover,
-	.lotto-number-choice:not(:disabled):not(.is-selected):hover {
-		border-color: #69873c;
-		background: #f0f7df;
+	.lotto-number-choice:not(:disabled):not(.is-selected):not(.is-excluded):hover {
+		border-color: transparent;
+		background: var(--accent);
 	}
 	.lotto-excluded-chip:not(:disabled):hover,
-	.lotto-excluded-choice:not(:disabled):hover {
-		border-color: #9e5947;
-		background: #f3d7cb;
+	.lotto-excluded-choice:not(:disabled):not(.is-excluded):hover {
+		border-color: var(--destructive);
+		background: var(--accent);
 	}
 }
 

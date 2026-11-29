@@ -2,9 +2,14 @@
 	--top: 8px;
 	--pad: 8px;
 	border-radius: var(--panel-radius);
-	background: transparent;
+	background: var(--paper);
 }
 .slot-stage-main {
+	--slot-shell: var(--brand-orange);
+	--slot-shell-dark: var(--ink);
+	--slot-highlight: var(--brand-gold);
+	--slot-barrel: var(--card);
+	--slot-type: var(--ink);
 	position: relative;
 	padding: 66px clamp(8px, 3cqi, 24px) 0;
 }
@@ -51,62 +56,29 @@
 .slot-cabinet {
 	position: relative;
 	min-inline-size: 0;
-	padding: 12px clamp(12px, 4cqi, 28px) 8px;
+	padding: 16px clamp(12px, 4cqi, 28px) 12px;
 	isolation: isolate;
-	border: 2px solid var(--slot-shell-dark);
-	border-radius: 17px;
-	background:
-		radial-gradient(
-			circle at 9px 9px,
-			var(--slot-highlight) 1px,
-			var(--slot-brass) 2px,
-			var(--slot-shell-dark) 3px,
-			transparent 4px
-		),
-		radial-gradient(
-			circle at calc(100% - 9px) 9px,
-			var(--slot-highlight) 1px,
-			var(--slot-brass) 2px,
-			var(--slot-shell-dark) 3px,
-			transparent 4px
-		),
-		radial-gradient(
-			circle at 9px calc(100% - 9px),
-			var(--slot-brass) 2px,
-			var(--slot-shell-dark) 3px,
-			transparent 4px
-		),
-		radial-gradient(
-			circle at calc(100% - 9px) calc(100% - 9px),
-			var(--slot-brass) 2px,
-			var(--slot-shell-dark) 3px,
-			transparent 4px
-		),
-		linear-gradient(
-			145deg,
-			color-mix(in srgb, var(--slot-shell) 82%, var(--slot-brass)),
-			var(--slot-shell) 45%,
-			var(--slot-shell-dark)
-		);
-	box-shadow:
-		inset 0 0 0 2px color-mix(in srgb, var(--slot-brass) 37%, var(--slot-shell)),
-		0 3px 0 var(--paper-muted);
+	border: 0;
+	border-radius: 26px;
+	background: var(--slot-shell);
 }
 .slot-plaque {
 	display: flex;
 	justify-content: center;
 	align-items: center;
 	gap: 12px;
-	min-block-size: 24px;
+	min-block-size: 32px;
 	margin-block-end: 8px;
-	color: var(--slot-highlight);
-	font-size: 0.875rem;
+	color: var(--slot-shell-dark);
+	font-size: 1.125rem;
 	font-weight: 700;
 }
 .slot-rule {
-	inline-size: min(12%, 48px);
-	block-size: 1px;
-	background: var(--slot-brass);
+	inline-size: 28px;
+	block-size: 5px;
+	background:
+		radial-gradient(circle, var(--slot-highlight) 2.5px, transparent 2.6px)
+		center / 9px 5px repeat-x;
 }
 .slot-plaque-label {
 	min-inline-size: 0;
@@ -117,16 +89,6 @@
 .slot-bezel {
 	position: relative;
 	padding: 5px;
-	border: 1px solid var(--slot-shell-dark);
-	border-radius: 10px;
-	background: linear-gradient(
-		155deg,
-		var(--slot-highlight),
-		var(--slot-brass) 28%,
-		var(--paper-muted) 51%,
-		var(--slot-brass) 84%,
-		var(--slot-highlight)
-	);
 }
 .slot-bezel::before,
 .slot-bezel::after {
@@ -136,11 +98,7 @@
 	inset-block-start: calc(50% - 9px);
 	inline-size: 17px;
 	block-size: 18px;
-	background: linear-gradient(
-		var(--slot-highlight),
-		var(--slot-brass) 56%,
-		var(--paper-muted)
-	);
+	background: var(--slot-shell-dark);
 	clip-path: polygon(0 0, 100% 50%, 0 100%);
 	pointer-events: none;
 }
@@ -155,27 +113,15 @@
 	position: relative;
 	block-size: calc(3 * var(--row));
 	overflow: hidden;
-	border-radius: 6px;
+	border-radius: 12px;
 	isolation: isolate;
 	background: linear-gradient(
-		90deg,
-		color-mix(in srgb, var(--slot-barrel) 75%, black),
-		var(--slot-barrel) 18% 82%,
-		color-mix(in srgb, var(--slot-barrel) 75%, black)
+		to bottom,
+		var(--slot-barrel) 0 33.333%,
+		var(--slot-highlight) 33.333% 66.667%,
+		var(--slot-barrel) 66.667% 100%
 	);
 	color: var(--slot-type);
-}
-.slot-drum::after {
-	content: "";
-	position: absolute;
-	inset: 0;
-	pointer-events: none;
-	background: linear-gradient(
-		to bottom,
-		rgb(18 12 12 / 64%),
-		transparent 31% 69%,
-		rgb(18 12 12 / 63%)
-	);
 }
 .slot-strip {
 	position: relative;
@@ -195,9 +141,9 @@
 }
 .slot-number {
 	font:
-		650 clamp(0.875rem, 2.8cqi, 1.1rem) / 1 Georgia,
-		serif;
-	color: var(--slot-highlight);
+		700 clamp(0.875rem, 2.8cqi, 1.1rem) / 1 system-ui,
+		sans-serif;
+	color: var(--slot-shell-dark);
 	font-variant-numeric: tabular-nums;
 }
 .slot-name {
@@ -220,22 +166,15 @@
 	inline-size: 100%;
 	block-size: var(--row);
 	pointer-events: none;
-	border-block: 1px solid var(--slot-brass);
-	background: linear-gradient(
-		90deg,
-		rgb(255 218 145 / 11%),
-		transparent 30% 70%,
-		rgb(255 218 145 / 11%)
-	);
 }
 .slot-drum:has(h3:focus-visible) .slot-payline {
 	outline: 2px solid var(--slot-highlight);
 	outline-offset: -4px;
 }
 .slot-controls {
-	--primary: var(--slot-highlight);
-	--primary-hover: var(--slot-brass);
-	--primary-foreground: var(--slot-shell-dark);
+	--primary: var(--slot-shell-dark);
+	--primary-hover: #473c34;
+	--primary-foreground: var(--slot-barrel);
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -248,7 +187,7 @@
 	min-block-size: 44px;
 }
 .slot-controls button:focus-visible {
-	outline-color: var(--slot-highlight);
+	outline-color: var(--slot-shell-dark);
 }
 .slot-controls button:disabled {
 	cursor: default;
@@ -271,7 +210,7 @@
 	align-items: center;
 	justify-content: center;
 	gap: 8px;
-	color: var(--slot-highlight);
+	color: var(--slot-shell-dark);
 	font-size: 0.875rem;
 	text-align: center;
 }

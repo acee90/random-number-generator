@@ -1,0 +1,274 @@
+.draw-banner {
+	position: relative;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(190px, 30%);
+	align-items: center;
+	gap: 16px;
+	isolation: isolate;
+	margin-block: 16px 12px;
+	padding: 0 clamp(20px, 4vw, 52px);
+	border-radius: var(--panel-radius);
+	background: var(--brand-orange);
+	color: var(--ink);
+}
+
+.draw-banner h1 {
+	margin: 0;
+	font-size: clamp(30px, 4.4vw, 62px);
+	letter-spacing: -0.065em;
+	line-height: 1.1;
+	font-weight: 850;
+	word-break: keep-all;
+}
+
+.draw-banner h1 span {
+	display: inline-block;
+}
+
+.draw-banner p {
+	margin: 16px 0 0;
+	line-height: 1.65;
+	font-size: clamp(14px, 1.3vw, 18px);
+	font-weight: 550;
+	word-break: keep-all;
+}
+
+.draw-artwork {
+	display: block;
+	width: 100%;
+	max-height: 205px;
+	justify-self: center;
+}
+
+.draw-tools .tool-nav {
+	background: var(--card);
+	border: 0;
+	padding: 5px;
+	gap: 4px;
+	margin: 0 0 16px;
+}
+
+.draw-tools .tool-tab {
+	border: 0;
+	border-radius: var(--control-radius);
+	color: var(--ink);
+}
+
+.draw-tools .tool-tab.is-active {
+	background: var(--ink);
+	color: var(--card);
+	box-shadow: none;
+}
+
+.draw-tools .generator {
+	border: 0;
+	border-radius: 0;
+	overflow: visible;
+	background: transparent;
+	gap: 16px;
+}
+
+.draw-tools .controls,
+.draw-tools .result-panel {
+	background: var(--card);
+	border: 0;
+	border-radius: var(--panel-radius);
+}
+
+.draw-tools .controls h2 {
+	font-weight: 800;
+	margin-bottom: 24px;
+}
+
+.draw-tools .result-panel {
+	background: var(--accent);
+	min-height: 328px;
+	container-type: inline-size;
+}
+
+.draw-tools .result-toolbar {
+	border: 0;
+	padding: 0;
+	color: var(--ink);
+}
+
+.draw-tools .result-toolbar > span:last-child,
+.draw-tools .empty-symbol {
+	border: 0;
+	background: var(--card);
+	color: var(--ink);
+}
+
+.draw-tools .empty-symbol {
+	border-radius: 50%;
+	margin-bottom: 12px;
+}
+
+.draw-tools .result-bottom {
+	border: 0;
+	padding: 0;
+}
+
+.draw-tools .generate-button {
+	min-height: 50px;
+}
+
+.draw-tools .game-options button {
+	min-height: 44px;
+}
+
+.draw-tools .game-options button.selected {
+	border-color: transparent;
+	font-weight: 800;
+	background: var(--brand-gold);
+	box-shadow: none;
+}
+
+.draw-tools .game-options button.selected span {
+	text-decoration: underline;
+	text-underline-offset: 3px;
+}
+
+.draw-tools .entropy-source {
+	margin-block-start: 8px;
+	font-size: 13px;
+	color: var(--muted);
+	line-height: 1.8;
+}
+
+.draw-tools .entropy-source summary {
+	width: fit-content;
+	cursor: pointer;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	padding: 8px 0;
+}
+
+.draw-tools .entropy-source p {
+	margin: 0;
+}
+
+.draw-tools .example-card,
+.draw-tools .strategy-card,
+.draw-tools .history-list,
+.draw-tools .empty-history {
+	border: 0;
+	border-radius: var(--panel-radius);
+	background: var(--card);
+}
+
+.draw-tools .example-card.is-applied {
+	background: var(--brand-gold);
+	box-shadow: none;
+}
+
+.draw-tools .strategy-stat {
+	border: 0;
+	padding: 12px 16px;
+	border-radius: var(--control-radius);
+	background: var(--paper);
+}
+
+.draw-tools .result-panel .lotto-ball {
+	width: clamp(29px, 8cqw, 55px);
+	height: clamp(29px, 8cqw, 55px);
+	font-size: clamp(16px, 3.6cqw, 26px);
+}
+
+.draw-tools .result-panel .digit {
+	width: clamp(25px, 7cqw, 46px);
+	height: clamp(44px, 11cqw, 60px);
+	font-size: clamp(24px, 6cqw, 34px);
+}
+
+.draw-tools .result-panel .lotto-balls,
+.draw-tools .result-panel .pension-digits {
+	gap: clamp(3px, 1cqw, 8px);
+}
+
+@media (min-width: 1150px) {
+	.draw-tools .generator {
+		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+		align-items: start;
+	}
+
+	.draw-tools .result-panel {
+		min-height: 380px;
+	}
+
+	.draw-tools .controls-number .settings-fields,
+	.draw-tools .lottery-options {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.draw-tools .controls-number .toggle-options {
+		gap: 16px;
+	}
+}
+
+@media (hover: hover) {
+	.draw-tools .tool-tab:not(.is-active):not(:disabled):hover,
+	.draw-tools .example-card:not(.is-applied):not(:disabled):hover {
+		background: var(--accent);
+	}
+}
+
+@media (max-width: 650px) {
+	.draw-banner {
+		grid-template-columns: minmax(0, 1fr) 25%;
+		min-height: 148px;
+		gap: 0;
+		padding: 20px 16px;
+	}
+
+	.draw-banner .draw-artwork {
+		width: 122%;
+		max-width: none;
+	}
+
+	.draw-banner h1 {
+		font-size: clamp(26px, 6.8vw, 38px);
+	}
+
+	.draw-banner p {
+		margin-top: 8px;
+		font-size: 13px;
+	}
+
+	.draw-tools .tool-tab {
+		font-size: 13px;
+		gap: 4px;
+		padding-inline: 4px;
+	}
+}
+
+@media (max-width: 370px) {
+	.draw-tools .tool-tab {
+		min-height: 54px;
+	}
+
+	.draw-tools .tool-tab svg {
+		display: none;
+	}
+
+	.draw-tools .tool-tab.is-active svg {
+		display: block;
+		width: 12px;
+	}
+}
+
+@container (max-width: 510px) {
+	.draw-tools .generated-results .ticket-row {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 12px;
+	}
+
+	.draw-tools .result-panel .ticket-copy {
+		width: auto;
+		min-height: 44px;
+	}
+
+	.draw-tools .result-panel .ticket-copy > span {
+		display: initial;
+	}
+}

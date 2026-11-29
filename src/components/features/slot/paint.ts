@@ -42,7 +42,7 @@ function drawMarks(
 		for (const x of [5, width - 8])
 			marks
 				.roundRect(x, y, 3, 3 + 5 * speed, 1.5)
-				.fill({ color: 0xe8be74, alpha: 0.42 });
+				.fill({ color: 0x81715f, alpha: 0.32 });
 	}
 	if (speed <= 0.02) return;
 	for (let i = 0; i < 18; i++) {
@@ -51,7 +51,7 @@ function drawMarks(
 		marks
 			.moveTo(x, y)
 			.lineTo(x, y + speed * 23)
-			.stroke({ color: 0xffedc3, width: 1, alpha: speed * 0.24 });
+			.stroke({ color: 0x846041, width: 1, alpha: speed * 0.24 });
 	}
 }
 
@@ -99,7 +99,6 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 		getCanvasFilterString: () => `blur(${blurPx}px)`,
 	});
 	reel.filters = [blur];
-	let releaseGradients: (() => void) | undefined;
 	let buttons: ReturnType<typeof drawControls> | undefined;
 	let width = 0,
 		height = 0;
@@ -127,14 +126,13 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 			clear(back);
 			clear(glass);
 			clear(reel);
-			releaseGradients?.();
 			const cabinetOrigin = cabinet.getBoundingClientRect();
 			back.position.set(
 				cabinetOrigin.left - origin.left,
 				cabinetOrigin.top - origin.top,
 			);
 			glass.position.copyFrom(back.position);
-			releaseGradients = drawCabinet(
+			drawCabinet(
 				back,
 				glass,
 				cabinet,
@@ -145,7 +143,7 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 			if (plaque) printLabel(back, plaque, cabinetOrigin, 1);
 			drawOverlay();
 			viewport.position.set(box.x, box.y);
-			mask.clear().roundRect(box.x, box.y, width, height, 6).fill(0xffffff);
+			mask.clear().roundRect(box.x, box.y, width, height, 12).fill(0xffffff);
 			const rowHeight = height / 3;
 			lastRow = NaN;
 			for (const [i, el] of Array.from(strip.children).entries()) {
@@ -154,7 +152,7 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 				group
 					.addChild(new Graphics())
 					.rect(0, rowHeight - 1, width, 1)
-					.fill({ color: 0xffe3a3, alpha: 0.26 });
+					.fill({ color: 0xd0b9a8, alpha: 0.26 });
 				drawLabel(group.addChild(new Container()), el);
 			}
 			focus
@@ -162,7 +160,7 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 				.rect(box.x + 3, box.y + rowHeight + 3, width - 6, rowHeight - 6)
 				.stroke({
 					color: getComputedStyle(cabinet)
-						.getPropertyValue("--slot-highlight")
+						.getPropertyValue("--slot-shell-dark")
 						.trim(),
 					width: 2,
 				});
@@ -305,7 +303,6 @@ export async function createSlotPainter(canvas: HTMLCanvasElement) {
 			ballots.destroy();
 			stage.destroy(owned);
 			blur.destroy();
-			releaseGradients?.();
 			renderer.destroy();
 		},
 	};

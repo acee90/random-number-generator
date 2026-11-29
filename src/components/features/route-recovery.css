@@ -1,0 +1,73 @@
+.recovery-layout {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(180px, 0.65fr);
+	grid-template-areas: "message art" "actions art";
+	align-content: center;
+	gap: 24px 32px;
+	min-height: clamp(320px, 52vh, 540px);
+	margin: 16px 0;
+	padding: clamp(24px, 4.5vw, 64px);
+	border-radius: var(--panel-radius);
+	background: var(--card);
+}
+
+.recovery-layout .page-heading {
+	grid-area: message;
+	align-self: end;
+	padding: 0;
+}
+
+.recovery-layout .page-heading h1 {
+	font-size: clamp(30px, 4.4vw, 60px);
+	font-weight: 800;
+	letter-spacing: -0.065em;
+	word-break: keep-all;
+	line-height: 1.13;
+}
+
+.recovery-layout .page-heading p {
+	margin-top: 16px;
+	word-break: keep-all;
+}
+
+.recovery-layout .section-label {
+	display: inline-block;
+	margin-bottom: 16px;
+	color: var(--ink);
+	padding: 4px 12px;
+	border-radius: 999px;
+	background: var(--brand-gold);
+	font-size: 16px;
+}
+
+.recovery-illustration {
+	grid-area: art;
+	align-self: center;
+	justify-self: center;
+	width: min(100%, 300px);
+}
+
+.recovery-actions {
+	grid-area: actions;
+	align-self: start;
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.recovery-actions .generate-button {
+	margin: 0;
+}
+
+@media (max-width: 680px) {
+	.recovery-layout {
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-areas: "art" "message" "actions";
+		padding-block: 32px;
+	}
+	.recovery-illustration {
+		justify-self: start;
+		width: 140px;
+	}
+}

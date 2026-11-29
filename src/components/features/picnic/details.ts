@@ -26,17 +26,15 @@ export function drawDetails(
 			y = box.top - origin.top;
 		const { width: w, height: h } = box;
 		const style = getComputedStyle(el);
-		if (el.matches(".ui-dialog-overlay")) return;
+		if (el.matches(".ui-dialog-overlay")) {
+			pen(group).roundRect(x, y, w, h, 18).fill(style.backgroundColor);
+			return;
+		}
 		if (el.matches(".picnic-sheet, .picnic-popup")) {
 			const g = pen(group);
-			if (el.matches(".picnic-popup"))
-				g.roundRect(x + 2, y + 4, w, h, 12).fill({
-					color: 0x392a28,
-					alpha: 0.22,
-				});
-			g.roundRect(x, y, w, h, 12)
-				.fill(style.backgroundColor)
-				.stroke({ color: style.borderTopColor, width: 1 });
+			g.roundRect(x, y, w, h, Number.parseFloat(style.borderRadius)).fill(
+				style.backgroundColor,
+			);
 		} else if (
 			el.matches(
 				".picnic-exclusion-group, .picnic-exclusion, .picnic-exclusion-count, .picnic-history-button, .picnic-options-error, .room-next-round",
@@ -90,32 +88,21 @@ export function drawDetails(
 			g.roundRect(x, y, w, h, h / 2)
 				.fill(style.backgroundColor)
 				.circle(thumbAtRight ? x + w - h / 2 : x + h / 2, y + h / 2, h / 2 - 3)
-				.fill(0xfff8e9);
+				.fill(style.getPropertyValue("--paper-sheet").trim());
 			if (el.matches(":disabled")) g.alpha = 0.55;
 		} else if (el instanceof HTMLButtonElement) {
 			const active = !el.disabled && el.matches(":active");
 			const over = !el.disabled && hover && el.matches(":hover");
-			if (el.matches('[data-slot="alert-dialog-action"]')) {
+			if (
+				el.matches(
+					'[data-slot="alert-dialog-action"], [data-slot="alert-dialog-cancel"]',
+				) ||
+				over ||
+				active
+			) {
 				pen(group)
-					.roundRect(x, y, w, h, 7)
-					.fill(
-						el.disabled
-							? 0x788779
-							: active
-								? 0x29483f
-								: over
-									? 0x2f544a
-									: 0x365f53,
-					);
-			} else if (el.matches('[data-slot="alert-dialog-cancel"]')) {
-				pen(group)
-					.roundRect(x, y, w, h, 6)
-					.fill(over || active ? 0xf6e6ca : 0xfff8e9)
-					.stroke({ color: 0xbba48d, width: 1 });
-			} else if (over || active) {
-				pen(group)
-					.roundRect(x, y, w, h, 6)
-					.fill(active ? 0xefd9b5 : 0xf6e6ca);
+					.roundRect(x, y, w, h, Number.parseFloat(style.borderRadius))
+					.fill(style.backgroundColor);
 			}
 		} else if (el.matches("li")) {
 			const winHistory = el.closest(".room-win-history");
@@ -124,12 +111,12 @@ export function drawDetails(
 					.moveTo(x, y + h - 0.5)
 					.lineTo(x + w, y + h - 0.5)
 					.stroke({
-						color: winHistory ? style.borderBlockEndColor : 0xdcc9b3,
+						color: style.borderBlockEndColor,
 						width: 1,
 					});
 			}
 		} else if (el.matches(".room-feedback-voter small")) {
-			pen(group).roundRect(x, y, w, h, 3).fill(0xd7e8d7);
+			pen(group).roundRect(x, y, w, h, 3).fill(style.backgroundColor);
 		} else if (el instanceof SVGSVGElement) {
 			const g = pen(group);
 			g.position.set(x + w / 2, y + h / 2);

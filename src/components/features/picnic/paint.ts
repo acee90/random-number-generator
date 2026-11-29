@@ -21,13 +21,14 @@ export async function createPicnicPainter(canvas: HTMLCanvasElement) {
 	const renderer = await createBoardRenderer(canvas);
 	const stage = new Container();
 	const cloth = layer(stage),
-		rim = layer(stage),
-		disc = layer(stage),
+		wheel = layer(stage),
+		rim = layer(wheel),
+		disc = layer(wheel),
 		rotor = layer(disc),
-		winner = pen(stage),
-		table = layer(stage),
-		pointer = layer(stage),
-		hub = layer(stage),
+		winner = pen(wheel),
+		table = layer(wheel),
+		pointer = layer(wheel),
+		hub = layer(wheel),
 		overlay = layer(stage),
 		ticket = layer(overlay),
 		details = layer(overlay),
@@ -63,6 +64,7 @@ export async function createPicnicPainter(canvas: HTMLCanvasElement) {
 	function pose() {
 		const cx = boardWidth / 2;
 		const ticketPhase = assemblyProgress(arrival, 0, 320);
+		wheel.alpha = 1 - ticketPhase;
 		const { lift: fly, impact: settle, alpha } = assemblyPose(ticketPhase);
 		ticket.pivot.set(cx, ticketCenterY);
 		ticket.position.set(cx - 64 * fly, ticketCenterY - 42 * fly + 9 * settle);
@@ -83,7 +85,6 @@ export async function createPicnicPainter(canvas: HTMLCanvasElement) {
 		cancelAnimationFrame(animation);
 		showing = next;
 		winner.visible = next;
-		winner.alpha = 1;
 		if (immediate) {
 			const target = next ? 1 : 0;
 			if (arrival !== target) dirty = true;

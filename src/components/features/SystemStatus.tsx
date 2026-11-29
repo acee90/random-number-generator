@@ -1,5 +1,6 @@
 import { CheckCircle, Database, XCircle } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
 import { getSystemStatus } from "@/services/randomApi";
 import {
 	Tooltip,
@@ -49,42 +50,56 @@ export default function SystemStatusBar() {
 		: 0;
 
 	const getPoolColor = () => {
-		if (poolPercent > 50) return "bg-green-500";
-		if (poolPercent > 20) return "bg-yellow-500";
-		return "bg-red-500";
+		if (poolPercent > 50) return "bg-foreground";
+		if (poolPercent > 20) return "bg-primary";
+		return "bg-destructive";
 	};
 
 	return (
 		<TooltipProvider>
-			<div className="h-8 px-4 flex items-center justify-end gap-4 text-xs text-muted-foreground border-t border-border/50 bg-background/80 backdrop-blur-sm">
+			<div className="min-h-8 px-4 py-2 flex flex-wrap items-center justify-end gap-x-4 gap-y-2 rounded-lg bg-card text-xs text-muted-foreground">
 				{/* KV 상태 */}
 				<div className="flex items-center gap-1.5">
-					<Database className="w-3 h-3" />
+					<Database className="w-3 h-3" aria-hidden="true" />
 					<span>KV</span>
 					{status.kv.status === "connected" ? (
-						<CheckCircle className="w-3 h-3 text-green-500" />
+						<CheckCircle
+							className="w-3 h-3 text-foreground"
+							role="img"
+							aria-label="연결됨"
+						/>
 					) : (
-						<XCircle className="w-3 h-3 text-red-500" />
+						<XCircle
+							className="w-3 h-3 text-destructive"
+							role="img"
+							aria-label="연결할 수 없음"
+						/>
 					)}
 				</div>
 
 				{/* Pool 게이지 */}
 				<Tooltip>
 					<TooltipTrigger asChild>
-						<div className="flex items-center gap-2 cursor-default">
+						<Button
+							type="button"
+							variant="ghost"
+							size="sm"
+							className="min-h-11"
+						>
 							<span>Pool</span>
-							<div className="w-16 h-2 bg-muted rounded-full overflow-hidden">
-								<div
-									className={`h-full transition-all ${getPoolColor()}`}
+							<span className="w-16 h-2 bg-muted rounded-full overflow-hidden">
+								<span
+									className={`block h-full motion-safe:transition-[width] ${getPoolColor()}`}
 									style={{ width: `${poolPercent}%` }}
 								/>
-							</div>
+							</span>
 							<span className="w-8 text-right">{poolPercent}%</span>
-						</div>
+						</Button>
 					</TooltipTrigger>
 					<TooltipContent side="top">
 						<p>
-							남은 시드: {status.pool.remaining.toLocaleString()} / {POOL_MAX.toLocaleString()}
+							남은 시드: {status.pool.remaining.toLocaleString()} /{" "}
+							{POOL_MAX.toLocaleString()}
 						</p>
 					</TooltipContent>
 				</Tooltip>

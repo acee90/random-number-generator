@@ -8,7 +8,7 @@
 	width: 100%;
 	min-height: 260px;
 	padding: 16px 0;
-	color: var(--ink, #272b24);
+	color: var(--ink);
 }
 
 .drawing-progress-label {
@@ -17,7 +17,7 @@
 	gap: 8px;
 	font-size: 13px;
 	font-weight: 650;
-	color: #596b39;
+	color: var(--muted);
 }
 
 .drawing-reels {
@@ -41,19 +41,19 @@
 	min-width: 0;
 	height: var(--drawing-slot-height);
 	overflow: hidden;
-	border: 1px solid #a9b992;
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
-	background: #fff;
+	background: var(--card);
 	font-size: clamp(34px, 10cqw, 64px);
 	font-weight: 650;
 	font-variant-numeric: tabular-nums;
-	color: #354727;
+	color: var(--ink);
 }
 
 .drawing-animation[data-kind="lotto"] .drawing-slot {
 	border-radius: 999px;
-	background: var(--lime, #d6f266);
-	border-color: #a9c348;
+	background: var(--brand-gold);
+	border-color: transparent;
 	font-size: clamp(24px, 10cqw, 60px);
 }
 
@@ -85,7 +85,7 @@
 
 .drawing-status-description {
 	font-size: 14px;
-	color: #66735a;
+	color: var(--muted);
 	line-height: 1.7;
 }
 

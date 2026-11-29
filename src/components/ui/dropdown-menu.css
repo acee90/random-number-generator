@@ -7,7 +7,7 @@
 	);
 	max-block-size: var(--radix-dropdown-menu-content-available-height);
 	padding: 4px;
-	border: 1px solid var(--input);
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
 	background: var(--card);
 	color: var(--ink);
