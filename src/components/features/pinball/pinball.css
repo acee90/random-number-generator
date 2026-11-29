@@ -1,5 +1,4 @@
 .pinball-stage {
-	--pinball-pin: #bfb5a8;
 	--pinball-board-h: min(130cqi, clamp(18rem, 65svh, 42rem));
 	--pinball-list-max-h: 10rem;
 	--paper-ink: var(--ink);
@@ -77,16 +76,6 @@
 	font-weight: 700;
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
-}
-.pinball-body:not([data-result]) .pinball-winner-bar {
-	position: absolute;
-	inset: 8px auto auto 8px;
-	max-width: calc(100% - 16px);
-}
-.pinball-body:not([data-result]) .pinball-winner {
-	padding: 8px 12px;
-	border-radius: var(--control-radius);
-	background: var(--brand-gold);
 }
 .pinball-body[data-result] .pinball-winner-bar {
 	margin-block-end: 12px;
@@ -208,34 +197,87 @@
 	max-height: 16rem;
 }
 .pinball-list[data-overlay] {
-	position: absolute;
-	inset: auto 8px 8px auto;
-	max-inline-size: min(17rem, calc(100% - 16px));
-	flex-direction: column-reverse;
-	align-items: end;
+	background: transparent;
 	padding: 0;
-	border: 1px solid var(--line);
-	background: var(--card);
 }
-.pinball-ranking-toggle span {
-	min-inline-size: 0;
+.pinball-hud {
+	/* Dock the summary to the lower edge. The full list opens below the track. */
+	position: relative;
+	align-self: start;
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	margin: -52px 8px 8px;
+	max-inline-size: calc(100% - 16px);
+	min-block-size: 44px;
+	border-radius: var(--control-radius);
+	background: var(--card);
+	color: var(--ink);
+	box-shadow: 0 2px 8px rgb(0 0 0 / 18%);
+}
+.pinball-hud .pinball-ranking-toggle {
+	max-inline-size: 100%;
+	min-width: 0;
+	background: var(--card);
+	border: 1px solid transparent;
+}
+.pinball-ranking-toggle[aria-expanded="true"] svg:last-child {
+	transform: rotate(180deg);
+}
+.pinball-ranking-toggle i {
+	width: 27px;
+	height: 27px;
+}
+.pinball-hud-name {
+	min-width: 0;
+	max-inline-size: 12em;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
-.pinball-ranking-toggle {
-	max-inline-size: 100%;
+.pinball-hud-name small {
+	margin-inline-end: 6px;
 }
-.pinball-ranking-toggle[aria-expanded="false"] svg:last-child {
-	transform: rotate(180deg);
+.pinball-hud .pinball-winner-bar {
+	min-width: 0;
+	display: grid;
+	gap: 0;
+	padding-inline-start: 10px;
 }
-.pinball-list[data-overlay]:has([aria-expanded="true"]) {
-	inline-size: min(17rem, calc(100% - 16px));
+.pinball-hud .pinball-winner {
+	display: block;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-size: 0.875rem;
+}
+.pinball-hud .pinball-winner svg {
+	display: inline;
+	vertical-align: -0.16em;
+	margin-inline-end: 4px;
+	width: 1em;
+	height: 1em;
+}
+.pinball-hud .pinball-countdown {
+	padding: 0;
+	background: transparent;
+	color: var(--muted);
+	font-size: 0.75rem;
+}
+.pinball-hud:has(.pinball-winner) button {
+	flex: none;
 }
 .pinball-list[data-overlay] ol {
-	align-self: stretch;
-	max-block-size: min(13rem, calc(var(--pinball-board-h) - 6rem));
-	margin: 4px;
+	margin-block-start: 8px;
+	max-height: min(13rem, 35svh);
+	padding: 6px;
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+@media (hover: hover) {
+	.pinball-hud .pinball-ranking-toggle:hover {
+		background: var(--surface);
+	}
 }
 .pinball-list ol[hidden] {
 	display: none;
