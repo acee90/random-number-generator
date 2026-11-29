@@ -505,23 +505,40 @@ export function finishPinballDraw(
 	id: string,
 	startedAt: number,
 	ranking: number[],
+	options?: {
+		assignedAt?: number;
+		finishedAt?: number;
+		finishedCount?: number;
+	},
 ) {
 	const winnerIndex = ranking[0];
+	const assignedAt = Math.min(
+		startedAt,
+		Math.max(prepared.requestedAt, options?.assignedAt ?? startedAt),
+	);
+	const finishedAt = options?.finishedAt ?? Date.now();
+	const finishedCount = options?.finishedCount;
 	const draw: RoomDraw = {
 		...prepared,
 		id,
 		viewMode: "pinball",
 		pinballRanking: ranking,
+		...(finishedCount !== undefined &&
+			finishedCount >= 1 &&
+			finishedCount < ranking.length && {
+				pinballFinishedCount: finishedCount,
+			}),
 		winnerIndex,
-		timestamp: startedAt,
+		timestamp: assignedAt,
 		startedAt,
-		durationMs: Math.max(1, Date.now() - startedAt),
+		durationMs: Math.max(1, finishedAt - startedAt),
 		source: "csprng",
 		fromRotation: 0,
 		toRotation: getRoomDrawRotation(winnerIndex, ranking.length),
 		votes: [],
 	};
 	recordRoomDrawMetadata(snapshot, draw, prepared.excludeDrawn);
+	snapshot.candidateSetVersion = prepared.candidateSetVersion;
 	snapshot.draw = draw;
 	snapshot.status = "result";
 	snapshot.revision = (snapshot.revision ?? snapshot.listVersion) + 1;

@@ -1,5 +1,3 @@
-import PinballStage from "./pinball/PinballStage";
-import type { PinballFrame } from "@/lib/pinball";
 import {
 	type ComponentProps,
 	type CSSProperties,
@@ -16,6 +14,7 @@ import { type FeedbackOptions, useRoomFeedback } from "@/hooks/useRoomFeedback";
 import { useSpinInput } from "@/hooks/useSpinInput";
 import { type DrawView, defaultDrawView, readDrawView } from "@/lib/drawView";
 import type { RoomDraw } from "@/lib/lunchRoom";
+import type { PinballFrame } from "@/lib/pinball";
 import { getSpinDeadline, type SpinDrive } from "@/lib/spinDrive";
 import DrawPresentationControls from "./DrawPresentationControls";
 import type { SpinAdjustment } from "./game-art/spin-motion";
@@ -28,6 +27,7 @@ import {
 	wheelControl,
 } from "./picnic/layout";
 import { PicnicArt } from "./picnic/PicnicArt";
+import PinballStage from "./pinball/PinballStage";
 import { roomCandidateNumbers } from "./RoomCandidateList";
 import { RoomFeedbackDetails } from "./RoomDrawFeedback";
 import RoomExclusionPanel, {
@@ -42,6 +42,9 @@ type Props = Omit<FeedbackOptions, "draw"> & {
 	draw: RoomDraw | null;
 	viewMode?: DrawView;
 	pinballFrames?: RefObject<PinballFrame[]>;
+	pinballNumbers?: readonly number[];
+	onFinishPinball?: (round: string) => boolean;
+	finishPinballPending?: boolean;
 	/** Frozen round used by the animation before draw is released to voting. */
 	activeDraw?: RoomDraw | null;
 	clockOffset?: number;
@@ -105,6 +108,9 @@ export default function RoomGameStage({
 	viewMode,
 	activeDraw,
 	pinballFrames,
+	pinballNumbers,
+	onFinishPinball,
+	finishPinballPending = false,
 	clockOffset = 0,
 	drive,
 	driveAdjustment,
@@ -316,17 +322,22 @@ export default function RoomGameStage({
 			<PinballStage
 				key={draw?.id ?? "race"}
 				candidates={wheel.candidates}
+				numbers={pinballNumbers}
 				frames={pinballFrames}
 				ranking={draw?.pinballRanking}
+				finishedCount={draw?.pinballFinishedCount}
 				running={phase === "fetching" || phase === "spinning"}
 				canStart={hostCanStart}
 				host={isHost}
 				start={wheel.onDraw}
+				onFinish={onFinishPinball}
+				finishing={finishPinballPending}
 				buttonRef={wheel.buttonRef}
 				titleRef={titleRef}
 				clockOffset={clockOffset}
 				reduced={Boolean(reducedMotion)}
 				options={options}
+				sound={soundControl}
 				actions={
 					<>
 						{draw && showVoting && (

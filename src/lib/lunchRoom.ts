@@ -1,8 +1,3 @@
-import {
-	isPinballFrame,
-	maxPinballCandidates,
-	type PinballFrame,
-} from "./pinball";
 import type { RandomSource } from "@/services/randomCore";
 import { type DrawView, isDrawView, readDrawView } from "./drawView";
 import {
@@ -11,6 +6,11 @@ import {
 	lunchSpinDurationMs,
 	sampleLunchPlaces,
 } from "./lunch";
+import {
+	isPinballFrame,
+	maxPinballCandidates,
+	type PinballFrame,
+} from "./pinball";
 import {
 	getSpinDeadline,
 	getSpinLanding,
@@ -119,6 +119,7 @@ export interface RoomExclusionRecord {
 
 export interface RoomDraw {
 	pinballRanking?: number[];
+	pinballFinishedCount?: number;
 	viewMode?: DrawView;
 	id: string;
 	candidates: LunchPlace[];
@@ -299,6 +300,7 @@ export type ClientMessage =
 	| { type: "room-close"; id: string }
 	| { type: "chat"; id: string; text: string; diagnosticId?: string }
 	| ({ type: "start"; id: string } & RoomDrawStartOptions)
+	| { type: "finish-pinball"; id: string; round: string }
 	| { type: "drive"; drawId: string; held: boolean; sequence: number }
 	| { type: "next"; id: string; drawId: string; editCandidates?: boolean }
 	| { type: "vote"; id: string; drawId: string; vote: "up" | "down" }
@@ -716,6 +718,10 @@ export function parseClientMessage(raw: unknown): ClientMessage | null {
 					}
 				: null;
 		}
+		case "finish-pinball":
+			return isId(value.id) && isId(value.round)
+				? { type: "finish-pinball", id: value.id, round: value.round }
+				: null;
 		case "drive":
 			return isId(value.drawId) &&
 				typeof value.held === "boolean" &&
@@ -1008,17 +1014,24 @@ function parseDraw(value: unknown): RoomDraw | null {
 	)
 		return null;
 	const ranking = value.pinballRanking;
+	const finishedCount = value.pinballFinishedCount;
 	if (
-		value.viewMode === "pinball" &&
-		(value.drive !== undefined ||
-			!Array.isArray(ranking) ||
-			ranking.length !== candidates.length ||
-			ranking.length > maxPinballCandidates ||
-			new Set(ranking).size !== ranking.length ||
-			ranking[0] !== value.winnerIndex ||
-			!ranking.every(
-				(i) => Number.isInteger(i) && i >= 0 && i < candidates.length,
-			))
+		value.viewMode === "pinball"
+			? value.drive !== undefined ||
+				!Array.isArray(ranking) ||
+				ranking.length !== candidates.length ||
+				ranking.length > maxPinballCandidates ||
+				new Set(ranking).size !== ranking.length ||
+				ranking[0] !== value.winnerIndex ||
+				!ranking.every(
+					(i) => Number.isInteger(i) && i >= 0 && i < candidates.length,
+				) ||
+				(finishedCount !== undefined &&
+					(typeof finishedCount !== "number" ||
+						!Number.isInteger(finishedCount) ||
+						finishedCount < 1 ||
+						finishedCount > ranking.length))
+			: ranking !== undefined || finishedCount !== undefined
 	)
 		return null;
 	const toRotation = getRoomDrawRotation(
@@ -1090,6 +1103,9 @@ function parseDraw(value: unknown): RoomDraw | null {
 	return {
 		...(value.viewMode === "pinball" && {
 			pinballRanking: ranking as number[],
+			...(finishedCount === undefined
+				? {}
+				: { pinballFinishedCount: finishedCount as number }),
 		}),
 		id: value.id,
 		candidates,

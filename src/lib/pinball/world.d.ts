@@ -6,4 +6,5 @@ export function createWorld(
 ): {
 	advance(): boolean;
 	frame(): RaceState;
+	destroy(): void;
 };

@@ -1,4 +1,3 @@
-import type { PinballFrame } from "@/lib/pinball";
 import PartySocket from "partysocket";
 import {
 	useCallback,
@@ -36,6 +35,7 @@ import {
 	readOrCreateLunchRoomGuestToken,
 	saveLunchRoomName,
 } from "@/lib/lunchRoomClient";
+import type { PinballFrame } from "@/lib/pinball";
 import { beginRoomTiming } from "@/lib/roomTimings";
 import { getSpinDeadline } from "@/lib/spinDrive";
 
@@ -139,6 +139,7 @@ export function useLunchRoom(
 	const localChatRequestsRef = useRef(new Map<string, LocalChatRequest>());
 	const [errorState, setErrorState] = useState<RoomError | null>(null);
 	const [startPending, setStartPending] = useState(false);
+	const [finishPinballPending, setFinishPinballPending] = useState(false);
 	const [nextPending, setNextPending] = useState(false);
 	const [candidatesPending, setCandidatesPending] = useState(false);
 	const [mutationPending, setMutationPending] = useState<RoomMutation | null>(
@@ -162,6 +163,9 @@ export function useLunchRoom(
 	const hostTokenRef = useRef<string | undefined>(undefined);
 	const guestTokenRef = useRef<string | undefined>(undefined);
 	const startRequestRef = useRef<string | null>(null);
+	const finishPinballRequestRef = useRef<{ id: string; round: string } | null>(
+		null,
+	);
 	const nextRequestRef = useRef<{ id: string; drawId: string } | null>(null);
 	const candidatesRequestRef = useRef<number | null>(null);
 	const mutationRequestRef = useRef<PendingMutation | null>(null);
@@ -406,8 +410,10 @@ export function useLunchRoom(
 		function clearPending() {
 			clearTimeout(actionTimerRef.current);
 			startRequestRef.current = null;
+			finishPinballRequestRef.current = null;
 			candidatesRequestRef.current = null;
 			setStartPending(false);
+			setFinishPinballPending(false);
 			nextRequestRef.current = null;
 			setNextPending(false);
 			setCandidatesPending(false);
@@ -570,12 +576,15 @@ export function useLunchRoom(
 				} else if (
 					message.requestId === undefined ||
 					message.requestId === startRequestRef.current ||
+					message.requestId === finishPinballRequestRef.current?.id ||
 					message.requestId === nextRequestRef.current?.id
 				) {
 					clearTimeout(actionTimerRef.current);
 					startRequestRef.current = null;
+					finishPinballRequestRef.current = null;
 					candidatesRequestRef.current = null;
 					setStartPending(false);
+					setFinishPinballPending(false);
 					nextRequestRef.current = null;
 					setNextPending(false);
 					setCandidatesPending(false);
@@ -596,6 +605,7 @@ export function useLunchRoom(
 				}
 				if (
 					!startRequestRef.current &&
+					!finishPinballRequestRef.current &&
 					!nextRequestRef.current &&
 					candidatesRequestRef.current === null
 				)
@@ -802,7 +812,15 @@ export function useLunchRoom(
 				setNextPending(false);
 			}
 			if (
+				finishPinballRequestRef.current &&
+				message.snapshot.status !== "fetching"
+			) {
+				finishPinballRequestRef.current = null;
+				setFinishPinballPending(false);
+			}
+			if (
 				!startRequestRef.current &&
+				!finishPinballRequestRef.current &&
 				!nextRequestRef.current &&
 				candidatesRequestRef.current === null
 			)
@@ -1082,8 +1100,10 @@ export function useLunchRoom(
 		clearTimeout(actionTimerRef.current);
 		actionTimerRef.current = setTimeout(() => {
 			startRequestRef.current = null;
+			finishPinballRequestRef.current = null;
 			candidatesRequestRef.current = null;
 			setStartPending(false);
+			setFinishPinballPending(false);
 			nextRequestRef.current = null;
 			setNextPending(false);
 			setCandidatesPending(false);
@@ -1360,6 +1380,24 @@ export function useLunchRoom(
 		markPending();
 		return true;
 	}
+	function finishPinball(round: string) {
+		const current = snapshotRef.current;
+		if (
+			!selfRef.current?.isHost ||
+			!current ||
+			current.status !== "fetching" ||
+			current.viewMode !== "pinball" ||
+			finishPinballRequestRef.current ||
+			!round
+		)
+			return false;
+		const requestId = actionId();
+		if (!send({ type: "finish-pinball", id: requestId, round })) return false;
+		finishPinballRequestRef.current = { id: requestId, round };
+		setFinishPinballPending(true);
+		markPending();
+		return true;
+	}
 	function setDriveHeld(drawId: string, held: boolean, sequence: number) {
 		const socket = socketRef.current;
 		if (
@@ -1508,6 +1546,7 @@ export function useLunchRoom(
 		nickname,
 		error: currentScope ? (errorState?.message ?? "") : "",
 		startPending,
+		finishPinballPending,
 		nextPending,
 		candidatesPending,
 		mutationPending,
@@ -1517,6 +1556,7 @@ export function useLunchRoom(
 		rename,
 		sendChat,
 		startDraw,
+		finishPinball,
 		setDriveHeld,
 		nextRound,
 		updateCandidates,

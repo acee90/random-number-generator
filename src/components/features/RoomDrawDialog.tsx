@@ -36,7 +36,7 @@ export function roomDrawCopyText(
 		`추첨 요청: ${draw.requestedAt === undefined ? "이전 기록에는 요청 시각이 없습니다" : new Date(draw.requestedAt).toISOString()}`,
 		`${draw.pinballRanking ? "출발 위치 배정" : "난수 결과 생성"}: ${new Date(draw.timestamp).toISOString()}`,
 		`${drawViewLabels[readDrawView(draw.viewMode)]} 시작: ${new Date(draw.startedAt).toISOString()}`,
-		`공개 예정 시각: ${Number.isFinite(revealAt) ? new Date(revealAt).toISOString() : "회전 중"}`,
+		`${draw.pinballRanking ? "경기 종료 시각" : "공개 예정 시각"}: ${Number.isFinite(revealAt) ? new Date(revealAt).toISOString() : "회전 중"}`,
 		`난수 출처: ${getSourceDisplayName(draw.source)}`,
 		...(solo || draw.votes === undefined
 			? []
@@ -66,10 +66,16 @@ export function roomDrawCopyText(
 		"",
 		...(draw.pinballRanking
 			? [
-					"골인 순위",
-					...draw.pinballRanking.map(
-						(i, k) => `${k + 1}위 · ${draw.candidates[i].name}`,
-					),
+					draw.pinballFinishedCount !== undefined &&
+					draw.pinballFinishedCount < draw.pinballRanking.length
+						? `최종 순위 (${draw.pinballFinishedCount}/${draw.pinballRanking.length} 골인 시점 확정)`
+						: "골인 순위",
+					...draw.pinballRanking.map((i, k) => {
+						const crossed =
+							draw.pinballFinishedCount === undefined ||
+							k < draw.pinballFinishedCount;
+						return `${k + 1}위 · ${draw.candidates[i].name}${crossed ? "" : " (진행 중 확정)"}`;
+					}),
 				]
 			: [
 					`후보와 확률 (${draw.probabilities ? "당시 기록된 확률" : "후보 수에 따른 균등 추첨 기준으로 계산"}):`,
@@ -88,6 +94,11 @@ export function RoomDrawRecordBody({
 	draw: RoomDraw;
 	solo?: boolean;
 }) {
+	const pinballRanking = draw.pinballRanking;
+	const pinballPartial =
+		pinballRanking !== undefined &&
+		draw.pinballFinishedCount !== undefined &&
+		draw.pinballFinishedCount < pinballRanking.length;
 	const times = [
 		{ label: "추첨 요청", value: draw.requestedAt },
 		{
@@ -98,7 +109,10 @@ export function RoomDrawRecordBody({
 			label: `${drawViewLabels[readDrawView(draw.viewMode)]} 시작`,
 			value: draw.startedAt,
 		},
-		{ label: "공개 예정 시각", value: getSpinDeadline(draw) },
+		{
+			label: draw.pinballRanking ? "경기 종료 시각" : "공개 예정 시각",
+			value: getSpinDeadline(draw),
+		},
 	];
 	return (
 		<div className="room-record-details">
@@ -161,16 +175,29 @@ export function RoomDrawRecordBody({
 					)}
 				</>
 			)}
-			{draw.pinballRanking ? (
+			{pinballRanking ? (
 				<>
-					<h4>골인 순위</h4>
+					<h4>{pinballPartial ? "최종 순위" : "골인 순위"}</h4>
+					{pinballPartial && (
+						<p className="room-probability-note">
+							{draw.pinballFinishedCount} / {pinballRanking.length} 골인 시점에
+							방장이 순위를 확정했습니다.
+						</p>
+					)}
 					<ol className="room-draw-candidates">
-						{draw.pinballRanking.map((index, rank) => (
-							<li key={index}>
-								<strong>{draw.candidates[index].name}</strong>
-								<span>{rank + 1}위</span>
-							</li>
-						))}
+						{pinballRanking.map((index, rank) => {
+							const crossed =
+								draw.pinballFinishedCount === undefined ||
+								rank < draw.pinballFinishedCount;
+							return (
+								<li key={draw.candidates[index]?.id ?? index}>
+									<strong>{draw.candidates[index].name}</strong>
+									<span>
+										{rank + 1}위{pinballPartial && crossed ? " · 골인" : ""}
+									</span>
+								</li>
+							);
+						})}
 					</ol>
 				</>
 			) : (

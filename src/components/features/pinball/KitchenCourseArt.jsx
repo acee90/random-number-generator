@@ -1,22 +1,32 @@
-import React from "react";
 import {
-	WIDTH,
-	HEIGHT,
-	GOAL,
-	RAIL,
-	CHUTE_RADIUS,
+	baguetteOutline,
 	bladeOutline,
 	breadOutline,
+	CHUTE_RADIUS,
+	cheeseOutline,
+	GOAL,
+	HEIGHT,
+	RAIL,
+	WIDTH,
 } from "../../../lib/pinball/board.js";
 import { pastryOutline, shuttleX } from "../../../lib/pinball/shuttles.js";
 
-const crust = "#a75524",
-	baked = "#efaf57",
-	cream = "#fff0c9",
-	berry = "#ab4958",
-	leaf = "#507251",
-	mint = "#a8c887";
+// Outline-free cut-paper palette aligned with the app's warm flat theme.
+const crust = "#cf773b",
+	baked = "#f2b052",
+	cream = "#fff8e8",
+	berry = "#e46c7a",
+	tomato = "#ea5c3d",
+	leaf = "#5f935a",
+	mint = "#8dc47e",
+	mintLight = "#b8dfa9",
+	cheeseRind = "#eda820",
+	cheeseFace = "#ffd452",
+	cheeseHole = "#e09b1a",
+	loafCrust = "#c96f32",
+	loafCrumb = "#eb9d47";
 const points = (outline) => outline.map((pair) => pair.join(",")).join(" ");
+const railRivetOffsets = Array.from({ length: 14 }, (_, i) => 2 + i * 8);
 
 export function KitchenBoard() {
 	return (
@@ -24,16 +34,26 @@ export function KitchenBoard() {
 			<defs>
 				<pattern
 					id="pinball-cloth"
-					width="1.3"
-					height="1.3"
+					width="1.4"
+					height="1.4"
 					patternUnits="userSpaceOnUse"
 				>
-					<rect width="1.3" height="1.3" fill="#fff6df" />
-					<path
-						d="M.32 0v1.3M0 .32h1.3"
-						stroke="#eca65f"
-						strokeOpacity=".52"
-						strokeWidth=".65"
+					<rect width="1.4" height="1.4" fill="#fff7e9" />
+					<rect
+						x="0"
+						y="0"
+						width="1.4"
+						height=".62"
+						fill="#ffe1be"
+						fillOpacity=".68"
+					/>
+					<rect
+						x="0"
+						y="0"
+						width=".62"
+						height="1.4"
+						fill="#ffe1be"
+						fillOpacity=".68"
 					/>
 				</pattern>
 				<pattern
@@ -42,13 +62,12 @@ export function KitchenBoard() {
 					height="6.2"
 					patternUnits="userSpaceOnUse"
 				>
-					<rect width="8" height="6.2" fill="#fff1ce" />
+					<rect width="8" height="6.2" fill="#fff8ec" />
 					<path
-						d="M-1 1.1C2.4 1.5 4 .7 8 1.15m-6.8.23q1 .15 2-.03M4.6 4.4q1.1-.22 2.3-.03"
+						d="M-1 1.1C2.4 1.5 4 .7 8 1.15m-6.8.28q1 .14 2-.03M4.6 4.4q1.1-.2 2.3-.03"
 						fill="none"
-						stroke="#daa86b"
-						strokeOpacity=".27"
-						strokeWidth=".06"
+						stroke="#f0dec0"
+						strokeWidth=".08"
 					/>
 				</pattern>
 				<pattern
@@ -57,14 +76,14 @@ export function KitchenBoard() {
 					height="2.5"
 					patternUnits="userSpaceOnUse"
 				>
-					<rect width="2.5" height="2.5" fill="#eef3df" />
+					<rect width="2.5" height="2.5" fill="#f0f5e6" />
 					<path
 						d="M0 2.5V0h2.5"
 						fill="none"
-						stroke="#cdd8b9"
-						strokeWidth=".095"
+						stroke="#e0ead0"
+						strokeWidth=".09"
 					/>
-					<path d="m.12 .12 .13 .13 -.13 .13 -.13-.13z" fill="#cdd8b9" />
+					<path d="m.12 .12 .12 .12 -.12 .12 -.12-.12z" fill="#d3e0be" />
 				</pattern>
 				<pattern
 					id="pinball-plate"
@@ -72,20 +91,20 @@ export function KitchenBoard() {
 					height="1.7"
 					patternUnits="userSpaceOnUse"
 				>
-					<rect width="1.7" height="1.7" fill="#fff2e2" />
-					<circle cx=".85" cy=".85" r=".065" fill="#e7c5a6" />
+					<rect width="1.7" height="1.7" fill="#fff3e5" />
+					<circle cx=".85" cy=".85" r=".08" fill="#f1d5b9" />
 				</pattern>
 				<pattern
 					id="pinball-wafer"
-					width=".46"
-					height=".46"
+					width=".48"
+					height=".48"
 					patternTransform="rotate(40)"
 					patternUnits="userSpaceOnUse"
 				>
-					<rect width=".46" height=".46" fill="#da9650" />
+					<rect width=".48" height=".48" fill="#dc924b" />
 					<path
-						d="M0 .46V0h.46"
-						stroke="#a35c2d"
+						d="M0 .48V0h.48"
+						stroke="#c47533"
 						fill="none"
 						strokeWidth=".08"
 					/>
@@ -97,7 +116,7 @@ export function KitchenBoard() {
 					patternUnits="userSpaceOnUse"
 				>
 					<rect width="1" height="1" fill={cream} />
-					<path d="M0 0h.5v.5H0zM.5 .5H1V1H.5z" fill="var(--ink)" />
+					<path d="M0 0h.5v.5H0zM.5 .5H1V1H.5z" fill="var(--ink, #252219)" />
 				</pattern>
 				<clipPath id="pinball-lane">
 					<rect width={WIDTH} height={HEIGHT} />
@@ -112,53 +131,94 @@ export function KitchenBoard() {
 				height={HEIGHT - 73}
 				fill="url(#pinball-plate)"
 			/>
-			{[0.12, WIDTH - 0.12].map((x) => (
-				<g key={x}>
-					<path d={`M${x} 0v${HEIGHT}`} stroke={crust} strokeWidth=".24" />
-					{Array.from({ length: 14 }, (_, i) => (
-						<circle key={i} cx={x} cy={2 + i * 8} r=".07" fill={cream} />
-					))}
-				</g>
-			))}
-			<path d="M.3 .52H15.7" stroke="url(#pinball-check)" strokeWidth=".55" />
-			<rect y={GOAL} width={WIDTH} height=".75" fill="url(#pinball-check)" />
-			<path d={`M0 ${GOAL + 0.85}h16`} stroke={crust} strokeWidth=".12" />
+			<rect
+				x=".26"
+				y=".24"
+				width={WIDTH - 0.52}
+				height=".54"
+				fill="url(#pinball-check)"
+			/>
+			<rect y={GOAL} width={WIDTH} height=".78" fill="url(#pinball-check)" />
+			<rect y={GOAL + 0.78} width={WIDTH} height=".16" fill={crust} />
 		</>
 	);
 }
 
+export function KitchenFrame() {
+	return (
+		<>
+			{[0, WIDTH - 0.26].map((x) => (
+				<g key={x}>
+					<rect x={x} y="0" width=".26" height={HEIGHT} fill={crust} />
+					{railRivetOffsets.map((cy) => (
+						<circle key={cy} cx={x + 0.13} cy={cy} r=".065" fill={cream} />
+					))}
+				</g>
+			))}
+		</>
+	);
+}
+
+export function CheeseWedge({ piece: [x, y, scale, angle] }) {
+	return (
+		<g
+			transform={`translate(${x} ${y}) rotate(${(angle * 180) / Math.PI}) scale(${scale})`}
+		>
+			<polygon points={points(cheeseOutline)} fill={cheeseRind} />
+			<polygon points="-0.96,-1.14 1.22,0 -0.96,1.14" fill={cheeseFace} />
+			<circle cx="-.42" cy="-.34" r=".23" fill={cheeseHole} />
+			<circle cx=".24" cy=".04" r=".17" fill={cheeseHole} />
+			<circle cx="-.34" cy=".42" r=".2" fill={cheeseHole} />
+			<circle cx="-.76" cy=".04" r=".13" fill={cheeseHole} />
+			<circle cx="-.06" cy="-.34" r=".11" fill={cheeseHole} />
+		</g>
+	);
+}
+export function BaguetteSlab({ piece: [x, y, scale, angle] }) {
+	return (
+		<g
+			transform={`translate(${x} ${y}) rotate(${(angle * 180) / Math.PI}) scale(${scale})`}
+		>
+			<polygon points={points(baguetteOutline)} fill={loafCrust} />
+			<polygon
+				points="-1.88,-0.18 -1.52,-0.36 1.52,-0.36 1.88,-0.18 1.88,0.16 1.52,0.34 -1.52,0.34 -1.88,0.16"
+				fill={loafCrumb}
+			/>
+			<path
+				d="m-1.18 .2.36-.4m.36 .4.36-.4m.36 .4.36-.4m.36 .4.36-.4"
+				fill="none"
+				stroke={cream}
+				strokeWidth=".14"
+				strokeLinecap="round"
+			/>
+		</g>
+	);
+}
 export function Sandwich({ piece: [x, y, scale, tilt] }) {
 	return (
 		<g
 			transform={`translate(${x} ${y}) rotate(${(tilt * 180) / Math.PI}) scale(${scale})`}
 		>
-			<polygon
-				points={points(breadOutline)}
-				fill={baked}
-				stroke={crust}
-				strokeWidth=".09"
-				strokeLinejoin="round"
-			/>
-			<path d="m-1.5 .34 1.21-1.31q.11-.15.26-.11L1.44 .27z" fill={cream} />
+			<polygon points={points(breadOutline)} fill={crust} />
+			<path d="m-1.48 .35 1.18-1.29q.12-.15.27-.11L1.43 .28z" fill={cream} />
+			<polygon points="-1.42,.38 1.44,.32 1.32,.66 -1.32,.75" fill={baked} />
 			<path
-				d="m-1.42 .42.32-.11.22.14.33-.15.28.12.28-.17.34.12.34-.2.34.12.24-.1"
+				d="m-1.38 .43.3-.11.24.13.31-.14.27.11.28-.15.32.11.32-.17.32.11.22-.09"
 				fill="none"
 				stroke={leaf}
-				strokeWidth=".17"
+				strokeWidth=".18"
+				strokeLinecap="round"
 				strokeLinejoin="round"
 			/>
 			<path
-				d="m-.96 .57.7-.04m.65-.05.73-.05"
-				stroke={berry}
-				strokeWidth=".13"
+				d="m-.94 .59.68-.04m.62-.05.72-.04"
+				stroke={tomato}
+				strokeWidth=".14"
 				strokeLinecap="round"
 			/>
-			<path
-				d="m-.57-.2.16-.09m.53.13.2.03m-.64.18.11-.03"
-				stroke="#d4a36b"
-				strokeWidth=".09"
-				strokeLinecap="round"
-			/>
+			<circle cx="-.48" cy="-.18" r=".08" fill="#edd5ab" />
+			<circle cx=".56" cy=".12" r=".07" fill="#edd5ab" />
+			<circle cx="-.58" cy=".16" r=".06" fill="#edd5ab" />
 		</g>
 	);
 }
@@ -166,19 +226,18 @@ export function PastaChute({ curve: [a, b, c, d] }) {
 	const path = `M${a}C${b} ${c} ${d}`;
 	return (
 		<g fill="none" strokeLinecap="round">
-			<path d={path} stroke={crust} strokeWidth={CHUTE_RADIUS * 2} />
-			<path d={path} stroke="#ffc258" strokeWidth=".34" />
+			<path d={path} stroke="#df8a32" strokeWidth={CHUTE_RADIUS * 2} />
 			<path
 				d={path}
-				stroke="#fff0a6"
-				strokeWidth=".12"
-				transform="translate(0 -.07)"
+				stroke="#ffbe52"
+				strokeWidth=".32"
+				transform="translate(0 -.03)"
 			/>
 			<path
 				d={path}
-				stroke="#d77d27"
-				strokeWidth=".045"
-				transform="translate(0 .08)"
+				stroke="#ffeb99"
+				strokeWidth=".11"
+				transform="translate(0 -.09)"
 			/>
 		</g>
 	);
@@ -191,15 +250,17 @@ export function WaferBridge({ rail: [x, y, half, angle] }) {
 				y={-RAIL}
 				width={half * 2}
 				height={RAIL * 2}
-				rx=".12"
+				rx=".14"
 				fill="url(#pinball-wafer)"
-				stroke={crust}
-				strokeWidth=".06"
 			/>
-			<path
-				d={`M${-half + 0.12} -.09h${half * 2 - 0.24}`}
-				stroke={cream}
-				strokeWidth=".07"
+			<rect
+				x={-half + 0.1}
+				y={-RAIL + 0.04}
+				width={half * 2 - 0.2}
+				height=".09"
+				rx=".045"
+				fill={cream}
+				fillOpacity=".85"
 			/>
 		</g>
 	);
@@ -208,20 +269,14 @@ export function MovingMacaron({ gate, index }) {
 	const pink = index % 2 === 0;
 	return (
 		<g transform={`translate(${shuttleX(gate, 0)} ${gate.y})`}>
-			<polygon
-				points={points(pastryOutline)}
-				fill={pink ? "#d97c86" : mint}
-				stroke={pink ? berry : leaf}
-				strokeWidth=".11"
-				strokeLinejoin="round"
-			/>
+			<polygon points={points(pastryOutline)} fill={pink ? berry : mint} />
 			<path
-				d="M-1.24 .04Q-.45-.06.15.03t1.1 0l-.1.17q-.72.1-1.4-.01t-.87.03z"
+				d="M-1.24 .03Q-.45-.06.15.02t1.09 0l-.1.18q-.72.1-1.39-.01t-.86.03z"
 				fill={cream}
 			/>
 			<path
-				d="M-.78-.32q.29-.17.58-.16m.22-.01.14.01"
-				stroke={pink ? "#ffccbf" : "#e3edbd"}
+				d="M-.78-.31q.29-.17.58-.16m.22-.01.14.01"
+				stroke={pink ? "#ffc2ca" : "#d8efca"}
 				strokeWidth=".11"
 				fill="none"
 				strokeLinecap="round"
@@ -234,59 +289,38 @@ export function WhiskWheel({ length }) {
 		<g>
 			{[0, 120, 240].map((angle) => (
 				<g key={angle} transform={`rotate(${angle}) scale(${length})`}>
-					<polygon
-						points={points(bladeOutline)}
-						fill={mint}
-						stroke={leaf}
-						strokeWidth=".045"
-						strokeLinejoin="round"
-					/>
+					<polygon points={points(bladeOutline)} fill={mint} />
+					<path d="M.12 0Q.56-.14.87-.04Q.66.14.12 0Z" fill={mintLight} />
 					<path
-						d="M.06 0Q.56-.15.9-.06M.15 0Q.68.16.9-.06"
-						stroke={leaf}
-						strokeWidth=".032"
-						fill="none"
-					/>
-					<path
-						d="m.58-.13.19-.018"
+						d="m.56-.12.2-.015"
 						stroke={cream}
-						strokeWidth=".046"
+						strokeWidth=".048"
 						strokeLinecap="round"
 					/>
 				</g>
 			))}
 			<circle r={length * 0.21} fill={crust} />
-			<circle r={length * 0.135} fill={baked} />
-			<path
-				d="m-.13 .10.26-.2"
-				stroke={crust}
-				strokeWidth=".08"
-				strokeLinecap="round"
-			/>
+			<circle r={length * 0.135} fill="var(--brand-gold, #ffbf00)" />
+			<circle r={length * 0.055} fill={cream} />
 		</g>
 	);
 }
 export function CitrusSpring({ radius }) {
 	return (
 		<>
-			<circle
-				r={radius}
-				fill="var(--brand-gold)"
-				stroke={crust}
-				strokeWidth=".1"
-			/>
-			<circle r={radius * 0.76} fill="none" stroke={cream} strokeWidth=".09" />
+			<circle r={radius} fill="var(--brand-gold, #ffbf00)" />
+			<circle r={radius * 0.8} fill="none" stroke={cream} strokeWidth=".1" />
 			{[0, 60, 120, 180, 240, 300].map((a) => (
 				<path
 					key={a}
-					d={`M0 -.08Q.02 -.35 0 ${-radius * 0.75}`}
+					d={`M0 -.08Q.02 -.35 0 ${-radius * 0.78}`}
 					transform={`rotate(${a})`}
 					stroke={cream}
-					strokeWidth=".085"
+					strokeWidth=".09"
 					fill="none"
 				/>
 			))}
-			<circle r=".13" fill={cream} />
+			<circle r=".14" fill={cream} />
 		</>
 	);
 }

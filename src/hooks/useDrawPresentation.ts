@@ -51,7 +51,12 @@ export function useDrawSound(
 			observedDraw.current = drawId;
 			return;
 		}
-		if (phase !== "result" || observedDraw.current !== drawId) return;
+		if (
+			phase !== "result" ||
+			(observedDraw.current !== drawId &&
+				!(gameMode === "pinball" && observedDraw.current === "pinball-live"))
+		)
+			return;
 		const context = contextRef.current;
 		stop();
 		if (context?.state !== "running") return;

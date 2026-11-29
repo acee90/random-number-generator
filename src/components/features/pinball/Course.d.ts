@@ -6,4 +6,5 @@ export default function Course(props: {
 	bumpers: Ref<SVGGElement>;
 	positions: Ref<SVGGElement>;
 	count?: number;
+	labels?: readonly number[];
 }): JSX.Element;

@@ -4,9 +4,9 @@ import {
 	ChevronDown,
 	Disc3,
 	GalleryVertical,
-	Orbit,
 	List,
 	LoaderCircle,
+	Orbit,
 } from "lucide-react";
 import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import {

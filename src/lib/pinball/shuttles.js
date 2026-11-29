@@ -1,10 +1,10 @@
 // Each pastry moves on a horizontal track. Its position depends only on the race tick.
 export const shuttles = [
-	{ x: 7.8, y: 22.7, travel: 3.35, period: 202, phase: 0 },
-	{ x: 4.5, y: 42.6, travel: 2.2, period: 154, phase: 0.2 },
-	{ x: 11.1, y: 59.4, travel: 2.7, period: 179, phase: 0.56 },
-	{ x: 7.3, y: 83.6, travel: 3.65, period: 233, phase: 0.33 },
-	{ x: 8.0, y: 100.6, travel: 3.5, period: 169, phase: 0.75 },
+	{ x: 11.5, y: 15.0, travel: 2.0, period: 132, phase: 0.1 },
+	{ x: 4.8, y: 32.8, travel: 2.1, period: 124, phase: 0.45 },
+	{ x: 10.6, y: 54.4, travel: 2.5, period: 136, phase: 0.72 },
+	{ x: 4.8, y: 74.8, travel: 2.1, period: 118, phase: 0.25 },
+	{ x: 8.0, y: 100.8, travel: 4.3, period: 96, phase: 0.55 },
 ];
 export const pastryOutline = [
 	[-1.32, 0.04],
