@@ -11,9 +11,9 @@
 .picnic-options .picnic-history-button {
 	display: inline-flex;
 	align-items: center;
-	border: 1px solid var(--paper-ink);
+	border: 1px solid transparent;
 	border-radius: 24px;
-	background: #fff7e3;
+	background: var(--paper-sheet);
 }
 .picnic-options .picnic-exclusion,
 .picnic-options .picnic-exclusion-count,
@@ -35,7 +35,7 @@
 	transition: none;
 }
 .picnic-exclusion-group:has(.picnic-exclusion[data-disabled]) {
-	background: #f1e8d5;
+	background: var(--surface);
 }
 .picnic-options .picnic-exclusion-count {
 	min-inline-size: 44px;
@@ -65,7 +65,7 @@
 	background: var(--paper-green);
 }
 .picnic-exclusion [data-slot="switch-thumb"] {
-	background: #fff8e9;
+	background: var(--card);
 }
 .picnic-exclusion [role="switch"]::after {
 	content: "";
@@ -78,7 +78,7 @@
 	color: var(--paper-muted);
 }
 .picnic-options .picnic-history-button {
-	border-color: #aa8b70;
+	border-color: transparent;
 }
 .picnic-exclusion:has(:focus-visible),
 .room-win-filter:has(:focus-visible) {

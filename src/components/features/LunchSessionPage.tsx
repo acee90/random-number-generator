@@ -44,6 +44,7 @@ import ClosedRoomHistory, {
 	ClosedRoomArchive,
 	RoomTerminalActions,
 } from "./ClosedRoomHistory";
+import RoomIllustration from "./RoomIllustration";
 import "./lunch-room.css";
 import "./lunch-room-mobile.css";
 
@@ -602,6 +603,9 @@ export default function LunchSessionPage({
 				)}
 				{closed ? (
 					<section className="room-terminal" aria-labelledby={`${id}-terminal`}>
+						<div className="room-art-banner">
+							<RoomIllustration variant="archive" />
+						</div>
 						<h2 id={`${id}-terminal`} ref={terminalTitleRef} tabIndex={-1}>
 							{snapshot?.status === "closed" ||
 							(snapshot && room.serverNow() >= snapshot.expiresAt)

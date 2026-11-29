@@ -1,9 +1,9 @@
 .picnic-frame {
-	--paper-ink: #493a43;
-	--paper-muted: #705e52;
-	--paper-edge: #d5c0a6;
-	--paper-sheet: #fff8e9;
-	--paper-green: #365f53;
+	--paper-ink: var(--ink);
+	--paper-muted: var(--muted);
+	--paper-edge: var(--line);
+	--paper-sheet: var(--card);
+	--paper-green: var(--ink);
 	--picnic-ticket-area: calc(var(--ticket-top) + var(--ticket-h) + 16px);
 	--picnic-summary-height: 18px;
 	--picnic-summary-gap: 8px;
@@ -61,7 +61,7 @@
 }
 .picnic-sheet {
 	padding: var(--picnic-sheet-padding);
-	border: 1px solid var(--paper-edge);
+	border: 1px solid transparent;
 	border-radius: 12px;
 	background: var(--paper-sheet);
 }
@@ -92,15 +92,15 @@
 	min-inline-size: 0;
 }
 .picnic-sheet .room-feedback-list {
-	--vote-ink: #305d57;
-	--vote-paper: #e5efe3;
+	--vote-ink: var(--ink);
+	--vote-paper: #ffedba;
 	padding: 0;
 	border: 0;
 	background: transparent;
 }
 .picnic-sheet .room-feedback-list[data-choice="down"] {
-	--vote-ink: #894536;
-	--vote-paper: #fae7d9;
+	--vote-ink: var(--ink);
+	--vote-paper: #ffdfcb;
 }
 .picnic-sheet .room-feedback-tally-heading {
 	container: picnic-ballot / inline-size;
@@ -112,7 +112,7 @@
 	gap: 8px;
 	min-height: var(--picnic-ballot-height);
 	padding: 0 clamp(12px, 7cqi, 18px);
-	border: 1px solid var(--vote-ink);
+	border: 1px solid transparent;
 	border-radius: 7px;
 	color: var(--vote-ink);
 	background: var(--vote-paper);
@@ -191,8 +191,8 @@
 	grid-column: 3;
 }
 .picnic-sheet .room-feedback-voter small {
-	background: #d7e8d7;
-	color: #305d57;
+	background: var(--accent);
+	color: var(--ink);
 }
 .picnic-details .room-next-round {
 	--primary: #ffebba;
@@ -202,7 +202,7 @@
 	block-size: auto;
 	min-block-size: var(--picnic-next-height);
 	padding-block: 8px;
-	border: 2px solid var(--paper-muted);
+	border: 2px solid transparent;
 	flex-wrap: nowrap;
 	transition: none;
 }

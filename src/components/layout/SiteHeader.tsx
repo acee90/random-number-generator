@@ -1,5 +1,5 @@
-import { UtensilsCrossed } from "lucide-react";
 import type { ReactNode } from "react";
+import chefMark from "../../../public/favicon.svg?inline";
 import { cn } from "@/lib/utils";
 import "./site-header.css";
 
@@ -27,9 +27,11 @@ export default function SiteHeader({
 				aria-label="점메추 홈"
 				aria-current={homeCurrent ? "page" : undefined}
 			>
-				<span className="site-header-symbol">
-					<UtensilsCrossed size={22} strokeWidth={2.5} aria-hidden="true" />
-				</span>
+				<span
+					className="site-header-symbol"
+					aria-hidden="true"
+					style={{ backgroundImage: `url("${chefMark}")` }}
+				/>
 				<span className="site-header-wordmark">
 					점메추<span className="site-header-period">.</span>
 				</span>

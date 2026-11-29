@@ -324,12 +324,12 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 	return (
 		<>
 			<Card
-				className={cn("min-h-0 border-border", step === 2 && "gap-4")}
+				className={cn("setup-card min-h-0", step === 2 && "gap-4")}
 				role="region"
 				aria-labelledby={`${id}-heading`}
 				aria-busy={pending}
 			>
-				<CardHeader className="flex shrink-0 items-baseline">
+				<CardHeader className="setup-heading flex shrink-0 items-baseline">
 					<CardTitle>
 						<h1
 							id={`${id}-heading`}
@@ -341,10 +341,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 						</h1>
 					</CardTitle>
 					{!solo && (
-						<p
-							id={`${id}-step`}
-							className="text-sm text-muted-foreground tabular-nums"
-						>
+						<p id={`${id}-step`} className="setup-step text-sm tabular-nums">
 							<span aria-hidden="true">{step} / 2</span>
 							<span className="sr-only">전체 2단계 중 {step}단계</span>
 						</p>
@@ -470,13 +467,14 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 					className="create-room-actions shrink-0 flex-wrap justify-end gap-2"
 				>
 					{step === 1 ? (
-						<Button type="submit" form={`${id}-details`}>
+						<Button size="touch" type="submit" form={`${id}-details`}>
 							다음 <ArrowRight size={16} aria-hidden="true" />
 						</Button>
 					) : (
 						<>
 							{!solo && (
 								<Button
+									size="touch"
 									className="me-auto"
 									variant="ghost"
 									disabled={locked}
@@ -489,6 +487,7 @@ export default function CreateLunchRoom({ solo = false }: { solo?: boolean }) {
 								</Button>
 							)}
 							<Button
+								size="touch"
 								disabled={pending || eligibleCount === 0}
 								onClick={() => void create()}
 							>

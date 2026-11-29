@@ -6,7 +6,6 @@
 	gap: 24px;
 	min-inline-size: 0;
 	min-block-size: 64px;
-	border-block-end: 1px solid var(--line);
 }
 
 .site-header-brand {
@@ -16,23 +15,20 @@
 	gap: 10px;
 	min-block-size: 44px;
 	font-size: 20px;
-	font-weight: 700;
+	font-weight: 850;
 	letter-spacing: -1px;
 	line-height: 1.2;
 }
 
 .site-header-symbol {
-	display: grid;
-	place-items: center;
+	background-size: contain;
+	background-repeat: no-repeat;
 	inline-size: 36px;
 	block-size: 36px;
-	border-radius: var(--control-radius);
-	background: var(--lime);
-	color: #293119;
 }
 
 .site-header-period {
-	color: #718437;
+	color: var(--brand-orange);
 }
 
 @media (max-width: 760px) {

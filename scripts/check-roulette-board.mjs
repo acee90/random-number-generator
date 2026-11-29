@@ -430,6 +430,10 @@ try {
 		console.log(`${width}px passed (board height: ${idleHeight}px)`);
 	}
 	await page.getByRole("button", { name: "후보", exact: true }).click();
+	await page
+		.getByRole("alertdialog")
+		.getByRole("button", { name: "투표 마감 후 편집" })
+		.click();
 	await page.getByRole("button", { name: "김치찌개 이름 수정" }).click();
 	const nameField = page.getByRole("textbox", { name: "1번 후보 이름" });
 	await nameField.fill("된장찌개");

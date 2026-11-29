@@ -17,12 +17,12 @@
 	block-size: 1rem;
 }
 .ui-button:where(:not([data-variant="plain"])) {
-	border: 1px solid var(--input);
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
-	background: var(--card);
+	background: var(--surface);
 	color: var(--foreground);
 	font-size: 0.875rem;
-	font-weight: 500;
+	font-weight: 650;
 	line-height: 1.25rem;
 	text-align: center;
 	text-decoration: none;
@@ -53,7 +53,7 @@
 .ui-button:where(:not([data-variant="plain"])):not(:disabled):not(
 		[aria-disabled="true"]
 	):active {
-	box-shadow: inset 0 0 0 1px currentColor;
+	filter: brightness(0.9);
 }
 .ui-button:disabled,
 .ui-button[aria-disabled="true"] {
@@ -66,9 +66,9 @@
 	inline-size: 100%;
 	min-inline-size: 0;
 	padding: 0.25rem 0.75rem;
-	border: 1px solid var(--input);
+	border: 1px solid transparent;
 	border-radius: var(--control-radius);
-	background: var(--card);
+	background: var(--surface);
 	color: var(--foreground);
 	font: inherit;
 	font-size: 1rem;
@@ -76,7 +76,7 @@
 }
 .ui-input:where(:not([type="checkbox"], [type="radio"], [type="range"])),
 .ui-native-select {
-	block-size: 2.25rem;
+	block-size: 2.75rem;
 }
 .ui-textarea {
 	min-block-size: 4rem;
@@ -113,7 +113,7 @@
 	position: fixed;
 	inset: 0;
 	z-index: 1000;
-	background: rgb(27 33 21 / 45%);
+	background: rgb(37 34 25 / 45%);
 }
 .ui-dialog-content {
 	position: fixed;
@@ -126,7 +126,7 @@
 	inline-size: min(32rem, calc(100% - 2rem));
 	max-block-size: calc(100dvh - 2rem);
 	padding: 1.5rem;
-	border: 1px solid var(--line);
+	border: 1px solid transparent;
 	border-radius: var(--panel-radius);
 	background: var(--card);
 	color: var(--ink);

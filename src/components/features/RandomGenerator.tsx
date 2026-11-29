@@ -21,6 +21,8 @@ import {
 } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import CopyFallback from "@/components/features/CopyFallback";
+import DrawArtwork from "@/components/features/DrawArtwork";
+import "./draw-tools.css";
 import DrawDownload from "@/components/features/DrawDownload";
 import DrawingAnimation from "@/components/features/DrawingAnimation";
 import LotteryGuide from "@/components/features/LotteryGuide";
@@ -705,9 +707,19 @@ export default function RandomGenerator({
 		});
 	}
 	return (
-		<div className="random-lab">
+		<div className="random-lab draw-tools">
 			<SiteHeader active={mode} />
 			<main id="main-content">
+				<section className="draw-banner" aria-labelledby={`${id}-title`}>
+					<div>
+						<h1 id={`${id}-title`}>
+							{current.label}{" "}
+							<span>{mode === "number" ? "생성기" : "번호 생성기"}</span>
+						</h1>
+						<p>{current.description}</p>
+					</div>
+					<DrawArtwork mode={mode} />
+				</section>
 				<nav className="tool-nav" aria-label="생성 도구">
 					{modes.map((item) => {
 						const active = mode === item.id;
@@ -729,27 +741,6 @@ export default function RandomGenerator({
 						);
 					})}
 				</nav>
-				<section className="page-heading" aria-labelledby={`${id}-title`}>
-					<h1 id={`${id}-title`}>
-						{current.label} {mode === "number" ? "생성기" : "번호 생성기"}
-					</h1>
-					<div className="entropy-intro">
-						<p className="entropy-lead">
-							<Atom size={20} aria-hidden="true" />
-							<strong>
-								양자 현상과 대기 잡음에서 얻은 실제 난수를 우선 사용합니다.
-							</strong>
-						</p>
-						<p className="entropy-description">
-							ANU의 양자 난수, Random.org의 대기 잡음 난수 순으로 요청해 번호를
-							생성합니다.
-						</p>
-						<p className="entropy-fallback">
-							두 외부 원천을 사용할 수 없으면 암호학적 난수로 대체하며, 실제
-							사용한 출처는 결과에 표시합니다.
-						</p>
-					</div>
-				</section>
 
 				<section className="generator" aria-label={current.label}>
 					<form
@@ -761,14 +752,10 @@ export default function RandomGenerator({
 						}}
 						noValidate
 					>
-						<div className="section-label">
-							<span>조건 설정</span>
-							<span>01</span>
-						</div>
 						<h2 ref={settingsTitleRef} tabIndex={-1}>
 							{current.title}
 						</h2>
-						<p className="control-description">{current.description}</p>
+
 						{appliedExample && (
 							<output className="preset-notice">
 								“{appliedExample}” 설정을 적용했습니다. 생성 버튼을 누르세요.
@@ -1064,11 +1051,6 @@ export default function RandomGenerator({
 							</span>
 							{!busy && <ArrowRight size={19} />}
 						</Button>
-						<p className="button-caption">
-							{mode === "number"
-								? "설정한 범위에서 숫자를 생성합니다"
-								: "각 게임의 번호를 개별 복사할 수 있습니다"}
-						</p>
 					</form>
 					<div
 						className={`result-panel ${draw ? "has-result" : ""}`}
@@ -1322,6 +1304,14 @@ export default function RandomGenerator({
 							: "번호 선택을 돕는 도구이며, 당첨을 예측하지 않습니다."}
 					</span>
 				</div>
+				<details className="entropy-source">
+					<summary>난수 출처 안내</summary>
+					<p>
+						ANU의 양자 난수와 Random.org의 대기 잡음 난수를 차례로 요청합니다.
+						두 원천을 사용할 수 없으면 암호학적 난수를 사용합니다. 실제 사용한
+						출처는 추첨 결과에 표시합니다.
+					</p>
+				</details>
 				{mode !== "number" && (
 					<p className="ticket-copy-hint">
 						{mode === "pension"

@@ -13,77 +13,66 @@
 	padding-block: 32px;
 }
 .lunch-home-start {
+	position: relative;
+	isolation: isolate;
 	display: grid;
-	grid-template-columns: minmax(0, 1.15fr) minmax(240px, 0.85fr);
-	align-items: center;
-	gap: 32px;
-	padding: 32px;
-	border: 1px solid var(--line);
+	grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+	align-items: end;
 	border-radius: var(--panel-radius);
-	background: var(--card);
+	background: var(--brand-orange, #ff650b);
 }
-.lunch-home-intro,
-.lunch-home-actions {
-	min-inline-size: 0;
-}
-.lunch-home-intro .lunch-home-kicker {
-	margin: 0 0 16px;
-	color: var(--accent-foreground);
-	font-size: 13px;
-	font-weight: 600;
+.lunch-home-intro {
+	position: relative;
+	z-index: 1;
+	align-self: center;
+	padding: clamp(28px, 5vw, 72px);
+	padding-inline-end: 0;
 }
 .lunch-home-intro h1 {
 	margin: 0;
-	font-size: clamp(30px, 4vw, 40px);
-	font-weight: 700;
-	letter-spacing: -0.04em;
-	line-height: 1.3;
+	font-size: clamp(36px, 5.3vw, 76px);
+	font-weight: 850;
+	letter-spacing: -0.07em;
+	line-height: 1.12;
+	word-break: keep-all;
 }
 .lunch-home-intro p {
-	margin: 16px 0 0;
-	color: var(--muted);
-	font-size: 14px;
-	line-height: 1.7;
+	margin: 20px 0 0;
+	font-size: clamp(14px, 1.3vw, 17px);
+	line-height: 1.6;
+	font-weight: 550;
+	word-break: keep-all;
 }
 .lunch-home-actions {
-	display: grid;
-	gap: 8px;
-}
-.lunch-home-actions > button {
-	justify-self: center;
-}
-.lunch-home-create,
-.lunch-home-solo {
-	inline-size: 100%;
-}
-.lunch-home-create > span {
-	display: inline-flex;
-	align-items: center;
-	gap: 8px;
-}
-.lunch-home-steps {
-	display: grid;
-	gap: 12px;
-	padding: 0;
-	margin: 16px 0 0;
-	list-style: none;
-}
-.lunch-home-steps li {
 	display: flex;
-	align-items: center;
+	flex-wrap: wrap;
 	gap: 8px;
-	color: var(--muted);
-	font-size: 13px;
-	line-height: 1.5;
+	margin-block-start: 24px;
 }
-.lunch-home-steps svg {
-	flex-shrink: 0;
+.lunch-home-start .lunch-home-create {
+	--primary: var(--ink);
+	--primary-foreground: var(--card);
+	--primary-hover: color-mix(in srgb, var(--ink) 82%, var(--card));
+}
+.lunch-home-start .lunch-home-solo {
+	--secondary: var(--card);
+}
+.lunch-home-art {
+	align-self: stretch;
+	display: grid;
+	align-items: end;
+	overflow: hidden;
+	border-end-end-radius: inherit;
+}
+.lunch-home-art svg {
+	display: block;
+	inline-size: 100%;
 }
 .lunch-home-recent {
 	display: grid;
 	gap: 12px;
 	padding: 20px 24px;
-	border: 1px solid var(--line);
+	border: none;
 	border-radius: var(--panel-radius);
 	background: var(--card);
 }
@@ -143,18 +132,40 @@
 	flex-wrap: wrap;
 	gap: 12px;
 	padding-block: 20px;
-	border-block-start: 1px solid var(--line);
+
 	font-size: 11px;
 	color: var(--muted);
 }
 @media (max-width: 720px) {
 	.jeommechu-home main {
 		gap: 32px;
-		padding-block: 24px;
+		padding-block: 16px;
 	}
 	.lunch-home-start {
+		grid-template-columns: minmax(0, 1fr) minmax(0, 0.64fr);
+	}
+	.lunch-home-intro {
+		padding: 28px 0 28px 24px;
+	}
+}
+@media (max-width: 480px) {
+	.lunch-home-start {
 		grid-template-columns: minmax(0, 1fr);
-		gap: 24px;
-		padding: 24px;
+	}
+	.lunch-home-intro {
+		padding: 24px 20px 0;
+	}
+	.lunch-home-intro p {
+		margin-top: 12px;
+	}
+	.lunch-home-actions {
+		margin-top: 16px;
+	}
+	.lunch-home-art {
+		justify-items: end;
+	}
+	.lunch-home-art svg {
+		inline-size: 66%;
+		max-block-size: 165px;
 	}
 }

@@ -66,39 +66,7 @@ export function drawCloth(
 	{ width, height }: Pick<StageLayout, "width" | "height">,
 ) {
 	const g = pen(parent);
-	const stride = width < 350 ? 18 : 22;
-	g.rect(0, 0, width, height).fill(0xfff2da);
-	for (let x = -1; x < width; x += stride) {
-		g.rect(x, 0, stride * 0.29, height).fill({ color: 0xd18766, alpha: 0.095 });
-		g.rect(x + stride * 0.36, 0, 1, height).fill({
-			color: 0xd18766,
-			alpha: 0.24,
-		});
-	}
-	for (let y = -1; y < height; y += stride) {
-		g.rect(0, y, width, stride * 0.29).fill({ color: 0xd18766, alpha: 0.095 });
-		g.rect(0, y + stride * 0.36, width, 1).fill({
-			color: 0xd18766,
-			alpha: 0.24,
-		});
-	}
-	// Keep the paper grain stationary when a vote or a control changes.
-	let seed = 6673;
-	const random = () => {
-		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-		return seed / 4294967296;
-	};
-	for (let y = 0; y < height; y += stride)
-		for (let i = 0; i < (width * stride) / 350; i++)
-			g.rect(
-				random() * width,
-				y + random() * stride,
-				0.55 + random() * 0.9,
-				0.48,
-			).fill({
-				color: i % 3 ? 0x846548 : 0xffffff,
-				alpha: i % 3 ? 0.14 : 0.65,
-			});
+	g.roundRect(0, 0, width, height, 18).fill(picnic.paper);
 }
 
 export function stateFill(
@@ -124,15 +92,12 @@ export function drawSound(
 	if (!sound) return;
 	const { width, pad, top } = layout;
 	const ink = picnic.ink,
-		paper = 0xfff7e3;
+		paper = picnic.cream;
 	const speaker = layer(parent, rtl ? pad + 22 : width - pad - 22, top + 22),
 		icon = pen(speaker);
 	icon
-		.circle(1, 2.5, 21.5)
-		.fill({ color: ink, alpha: 0.28 })
 		.circle(0, 0, 21.5)
 		.fill(stateFill(scene, "sound", paper, 0xffeccc, 0xf6d9a7, sound.supported))
-		.stroke({ color: ink, width: 1.35 })
 		.poly([-10, -3, -6, -3, -1, -7, -1, 7, -6, 3, -10, 3])
 		.fill(ink);
 	if (sound.enabled) {
@@ -159,12 +124,12 @@ export function drawHub(
 	const scale = hubSize / 94;
 	hub.scale.set(scale);
 	const g = pen(hub),
-		cream = 0xfff3d5,
+		cream = picnic.cream,
 		{ wheel } = scene;
-	const normal = wheel.disabled && !wheel.busy ? 0x795d54 : 0xa64235;
-	g.circle(0, 0, 44)
-		.fill(stateFill(scene, "draw", normal, 0x94382e, 0x792e28, !wheel.disabled))
-		.stroke({ color: 0xffe2b2, width: 1.4 });
+	const normal = wheel.disabled && !wheel.busy ? 0x6a635d : picnic.ink;
+	g.circle(0, 0, 44).fill(
+		stateFill(scene, "draw", normal, 0x4a4037, 0x342921, !wheel.disabled),
+	);
 	if (wheel.busy) {
 		g.poly([3, -27, -8, -15, -1, -15, -3, -7, 8, -19, 1, -19]).fill(cream);
 	} else {

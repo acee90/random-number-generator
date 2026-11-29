@@ -17,12 +17,13 @@ import {
 	wheelControl,
 	wheelFaceRadius,
 } from "./picnic/layout";
+import { picnic } from "./picnic/palette";
 import { useDriveRotation } from "./picnic/useDriveRotation";
 import "./lunch-wheel.css";
 
 type Phase = "idle" | "fetching" | "spinning" | "done";
 
-const wheelColors = ["#d6f266", "#edf2e3", "#ffffff", "#dce6c9"];
+const wheelColors = picnic.slices;
 const WheelFace = memo(
 	function WheelFace({
 		labels,
