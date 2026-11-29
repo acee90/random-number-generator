@@ -45,7 +45,6 @@ import CandidateListSaveDialog from "./CandidateListSaveDialog";
 import RoomCandidateAuthor from "./RoomCandidateAuthor";
 import RoomCandidateEditor from "./RoomCandidateEditor";
 import type { ExclusionOptions } from "./RoomExclusionPanel";
-import { RoomGameConfirmation } from "./RoomGameSelection";
 import "./room-lifecycle.css";
 
 type Room = ReturnType<typeof useLunchRoom>;
@@ -110,9 +109,7 @@ export default function RoomLifecyclePanel({
 	);
 	const [switchPending, setSwitchPending] = useState(false);
 	const switchRequest = useRef(false);
-	const editingSwitch =
-		switchTarget !== null &&
-		(switchEditRevision !== null || !snapshot?.candidates.length);
+	const editingSwitch = switchTarget !== null;
 	const listScreen = editPhase || editingSwitch;
 	const connected = room.connection === "connected";
 	const isHost = room.self?.isHost === true;
@@ -156,13 +153,20 @@ export default function RoomLifecyclePanel({
 		if (phase === "editing" || editingSwitch)
 			(editorTitleRef.current ?? phaseTitleRef.current)?.focus();
 	}, [locked, phase, editingSwitch]);
+	const preparedSwitchTarget = useRef<DrawView | null>(null);
+	const prepareSwitchEditRef = useRef((nextRevision: number) => {
+		void nextRevision;
+	});
 	useEffect(() => {
-		if (!switchTarget) setSwitchEditRevision(null);
-		else if (!candidates.length && switchEditRevision === null) {
-			setSwitchEditRevision(revision);
-			editorTitleRef.current?.focus();
+		if (!switchTarget) {
+			preparedSwitchTarget.current = null;
+			setSwitchEditRevision(null);
+			return;
 		}
-	}, [switchTarget, candidates.length, switchEditRevision, revision]);
+		if (preparedSwitchTarget.current === switchTarget) return;
+		preparedSwitchTarget.current = switchTarget;
+		prepareSwitchEditRef.current(revision);
+	}, [switchTarget, revision]);
 	useEffect(() => {
 		if (listScreen || !candidates.length) setGuestCandidatesOpen(false);
 	}, [listScreen, candidates.length]);
@@ -363,6 +367,12 @@ export default function RoomLifecyclePanel({
 		setEditError("");
 		lastEditAttempt.current = null;
 	}
+	prepareSwitchEditRef.current = (nextRevision: number) => {
+		previousSourceName.current = sourceName;
+		resetDraft();
+		setSwitchEditRevision(nextRevision);
+		editorTitleRef.current?.focus();
+	};
 	function requestReset(trigger?: HTMLButtonElement | null) {
 		discardButtonRef.current = trigger ?? null;
 		if (unsaved) setDiscardOpen(true);
@@ -534,36 +544,35 @@ export default function RoomLifecyclePanel({
 		setDraftCandidates((entries) => [...entries, candidate]);
 		return true;
 	}
-	async function confirmSwitch(useDraft: boolean) {
+	async function confirmSwitch() {
 		if (
 			!switchTarget ||
 			!isHost ||
 			locked ||
 			switchRequest.current ||
-			(useDraft && switchConflict)
+			switchConflict
 		)
 			return;
 		switchRequest.current = true;
 		setSwitchPending(true);
 		try {
-			const changes =
-				useDraft && unsaved
-					? {
-							...(candidatesDirty && { candidates: liveDraftCandidates }),
-							...(filterDirty && {
-								filter: {
-									...draftFilter,
-									excludedIds: draftFilter.excludedIds.filter((id) =>
-										draftIds.has(id),
-									),
-								},
-							}),
-						}
-					: undefined;
+			const changes = unsaved
+				? {
+						...(candidatesDirty && { candidates: liveDraftCandidates }),
+						...(filterDirty && {
+							filter: {
+								...draftFilter,
+								excludedIds: draftFilter.excludedIds.filter((id) =>
+									draftIds.has(id),
+								),
+							},
+						}),
+					}
+				: undefined;
 			if (
 				await room.switchGame(
 					switchTarget,
-					useDraft ? (switchEditRevision ?? revision) : revision,
+					switchEditRevision ?? revision,
 					changes,
 				)
 			) {
@@ -672,26 +681,6 @@ export default function RoomLifecyclePanel({
 		category: "방 멤버",
 		included: !("status" in member) || member.status === "online",
 	}));
-	if (switchTarget && !editingSwitch)
-		return (
-			<RoomGameConfirmation
-				active={viewMode}
-				target={switchTarget}
-				candidates={candidates}
-				eligibleCount={eligible.length}
-				hasResult={Boolean(snapshot?.draw)}
-				disabled={locked || Boolean(room.votePendingDrawId)}
-				pending={switchPending}
-				onKeep={() => void confirmSwitch(false)}
-				onEdit={() => {
-					previousSourceName.current = sourceName;
-					resetDraft();
-					focusEditorRef.current = true;
-					setSwitchEditRevision(revision);
-				}}
-				onCancel={() => onFinishSwitch(false)}
-			/>
-		);
 
 	return (
 		<section
@@ -799,7 +788,7 @@ export default function RoomLifecyclePanel({
 							titleRef={editorTitleRef}
 							title={
 								editingSwitch && switchTarget
-									? `${drawViewLabels[switchTarget]} 후보 목록 바꾸기`
+									? `${drawViewLabels[switchTarget]} 후보 준비`
 									: phase === "collecting"
 										? "후보 추천 접수 중"
 										: phase === "reviewing"
@@ -817,7 +806,7 @@ export default function RoomLifecyclePanel({
 												resetDraft();
 												setSourceName(previousSourceName.current);
 												setSwitchEditRevision(null);
-												if (!candidates.length) onFinishSwitch(false);
+												onFinishSwitch(false);
 											}}
 										>
 											취소
@@ -828,7 +817,7 @@ export default function RoomLifecyclePanel({
 												locked || switchConflict || previewPreparedCount === 0
 											}
 											aria-busy={switchPending || undefined}
-											onClick={() => void confirmSwitch(true)}
+											onClick={() => void confirmSwitch()}
 										>
 											{switchPending ? "전환 중…" : "적용하고 계속"}
 										</Button>
