@@ -76,6 +76,7 @@ export default function PinballStage({
 	clockOffsetRef.current = clockOffset;
 	const [expanded, setExpanded] = useState(false);
 	const rankingId = useId();
+	const rankingToggle = useRef<HTMLButtonElement>(null);
 	const showCourse = !ranking && !(reduced && running);
 	const viewport = useRef({ width: WIDTH, height: VIEW });
 	useLayoutEffect(() => {
@@ -262,6 +263,19 @@ export default function PinballStage({
 			: finished > 0 && leader
 				? `${leader.name} 1등 골인 · ${pinballRetireSeconds}초 뒤 나머지 리타이어`
 				: status;
+	const winnerBar =
+		finished > 0 && leader ? (
+			<div className="pinball-winner-bar">
+				<h2 className="pinball-winner" ref={titleRef} tabIndex={-1}>
+					<Trophy size={18} aria-hidden="true" />
+					{leader.name} 우승
+				</h2>
+				{running && retireCountdown !== null && (
+					<span className="pinball-countdown">{status}</span>
+				)}
+			</div>
+		) : null;
+
 	return (
 		<section className="pinball-stage" aria-label="핀볼 경주 보드">
 			{(options || sound) && (
@@ -283,17 +297,8 @@ export default function PinballStage({
 						labels={displayNumbers.slice(0, maxPinballCandidates)}
 					/>
 				)}
-				{finished > 0 && leader && (
-					<div className="pinball-winner-bar">
-						<h2 className="pinball-winner" ref={titleRef} tabIndex={-1}>
-							<Trophy size={18} aria-hidden="true" />
-							{leader.name} 우승
-						</h2>
-						{running && retireCountdown !== null && (
-							<span className="pinball-countdown">{status}</span>
-						)}
-					</div>
-				)}
+				{!showCourse && winnerBar}
+
 				{(ranking || running) && (
 					<section
 						className="pinball-list"
@@ -301,19 +306,41 @@ export default function PinballStage({
 						data-overlay={showCourse || undefined}
 					>
 						{showCourse ? (
-							<Button
-								variant="secondary"
-								size="touch"
-								className="pinball-ranking-toggle"
-								aria-label="실시간 순위"
-								aria-expanded={expanded}
-								aria-controls={rankingId}
-								onClick={() => setExpanded(!expanded)}
-							>
-								<ListOrdered aria-hidden="true" size={16} />
-								<span>{leader ? `1위 ${leader.name}` : "실시간 순위"}</span>
-								<ChevronDown aria-hidden="true" size={16} />
-							</Button>
+							<div className="pinball-hud">
+								{winnerBar}
+								<Button
+									ref={rankingToggle}
+									variant="secondary"
+									size="touch"
+									className="pinball-ranking-toggle"
+									aria-label="실시간 순위"
+									aria-expanded={expanded}
+									aria-controls={rankingId}
+									onClick={() => setExpanded(!expanded)}
+								>
+									{leader && !winnerBar ? (
+										<>
+											<i
+												style={{
+													backgroundColor: ballColor(displayNumbers[order[0]]),
+												}}
+											>
+												{displayNumbers[order[0]]}
+											</i>
+											<span className="pinball-hud-name">
+												<small>1위</small>
+												{leader.name}
+											</span>
+										</>
+									) : (
+										<>
+											<ListOrdered aria-hidden="true" size={16} />
+											순위
+										</>
+									)}
+									<ChevronDown aria-hidden="true" size={16} />
+								</Button>
+							</div>
 						) : (
 							<h3>
 								{ranking ? "최종 순위" : "실시간 순위"}{" "}
@@ -327,6 +354,12 @@ export default function PinballStage({
 						)}
 						<ol
 							id={rankingId}
+							onKeyDown={(event) => {
+								if (showCourse && expanded && event.key === "Escape") {
+									setExpanded(false);
+									rankingToggle.current?.focus();
+								}
+							}}
 							hidden={showCourse && !expanded}
 							// biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable ranking list needs keyboard focus access.
 							tabIndex={0}

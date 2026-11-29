@@ -15,16 +15,16 @@ import {
 } from "../../../lib/pinball/board.js";
 import { shuttles } from "../../../lib/pinball/shuttles.js";
 import {
-	BaguetteSlab,
-	CheeseWedge,
-	CitrusSpring,
-	KitchenBoard,
-	KitchenFrame,
-	MovingMacaron,
-	PastaChute,
-	Sandwich,
-	WaferBridge,
-	WhiskWheel,
+	Omelette,
+	Strawberry,
+	EggBumper,
+	BentoTray,
+	TrayRim,
+	Dumpling,
+	NoodleRail,
+	RiceBall,
+	Breadstick,
+	BasilWheel,
 } from "./KitchenCourseArt";
 
 export function ballColor(id) {
@@ -48,75 +48,85 @@ export default function Course({
 			ref={board}
 			viewBox={`0 0 ${WIDTH} ${VIEW}`}
 			preserveAspectRatio="xMidYMid meet"
-			aria-label="치즈 쐐기, 바게트 사선 벽, 파스타 슈트와 회전 날개를 따라 지그재그로 내려가는 주방 핀볼 코스"
+			aria-label="주먹밥 갈림길, 만두 게이트, 바질 회전 날개와 달걀 범퍼가 있는 도시락 핀볼 코스"
 			role="img"
 		>
-			<KitchenBoard />
+			<BentoTray />
 			<g clipPath="url(#pinball-lane)">
 				{wedges.map((piece) => (
-					<CheeseWedge key={`${piece[0]}-${piece[1]}`} piece={piece} />
+					<Strawberry key={`${piece[0]}-${piece[1]}`} piece={piece} />
 				))}
 				{loaves.map((piece) => (
-					<BaguetteSlab key={`${piece[0]}-${piece[1]}`} piece={piece} />
+					<Omelette key={`${piece[0]}-${piece[1]}`} piece={piece} />
 				))}
 				{sandwiches.map((piece) => (
-					<Sandwich key={`${piece[0]}-${piece[1]}`} piece={piece} />
+					<RiceBall key={`${piece[0]}-${piece[1]}`} piece={piece} />
 				))}
 				{chutes.map((curve) => (
-					<PastaChute key={`${curve[0][0]}-${curve[0][1]}`} curve={curve} />
+					<NoodleRail key={`${curve[0][0]}-${curve[0][1]}`} curve={curve} />
 				))}
 				{shuttles.map((gate) => (
 					<path
 						key={gate.y}
 						d={`M${gate.x - gate.travel} ${gate.y}h${gate.travel * 2}`}
 						fill="none"
-						stroke="#cfa696"
+						stroke="#c6ae8c"
 						strokeWidth=".09"
 						strokeDasharray=".17 .22"
 					/>
 				))}
 				<g data-shuttles="">
-					{shuttles.map((gate, i) => (
-						<MovingMacaron key={gate.y} gate={gate} index={i} />
+					{shuttles.map((gate) => (
+						<Dumpling key={gate.y} gate={gate} />
 					))}
 				</g>
 				{pins.map(([x, y]) => (
 					<g key={`${x}-${y}`}>
-						<circle cx={x} cy={y} r={PIN} fill="var(--pinball-pin, #bfb5a8)" />
 						<circle
-							cx={x - 0.08}
-							cy={y - 0.08}
-							r=".095"
-							fill="var(--card, #ffffff)"
+							cx={x}
+							cy={y}
+							r={PIN}
+							fill="#cda273"
+							stroke="#bd9065"
+							strokeWidth=".055"
+						/>
+						<path
+							d={`M${x - 0.14} ${y + 0.04}q.03-.19.22-.20-.03.15-.22.20Z`}
+							fill="#f7dbb6"
 						/>
 					</g>
 				))}
 				{rails.map((rail) => (
-					<WaferBridge key={rail[1]} rail={rail} />
+					<Breadstick key={rail[1]} rail={rail} />
 				))}
 				<g ref={rotors}>
 					{spinners.map(([x, y, length]) => (
 						<g key={y} transform={`translate(${x} ${y})`}>
-							<WhiskWheel length={length} />
+							<BasilWheel length={length} />
 						</g>
 					))}
 				</g>
 				<g ref={bumpers}>
 					{springs.map(([x, y]) => (
 						<g key={y} transform={`translate(${x} ${y})`}>
-							<CitrusSpring radius={SPRING} />
+							<EggBumper radius={SPRING} />
 						</g>
 					))}
 				</g>
 			</g>
-			<KitchenFrame />
+			<TrayRim />
 			<g ref={positions} data-balls="">
 				{balls.map(({ slot, label }) => (
 					<g
 						key={`ball-${slot}`}
 						transform={`translate(${(WIDTH - (Math.min(count, 10) - 1) * 1.5) / 2 + (slot % 10) * 1.5} ${1 + Math.floor(slot / 10) * 1.3})`}
 					>
-						<circle r={BALL} fill={ballColor(label)} />
+						<circle
+							r={BALL}
+							fill={ballColor(label)}
+							stroke="var(--ink)"
+							strokeWidth=".05"
+						/>
 						<circle
 							cx="-.13"
 							cy="-.14"

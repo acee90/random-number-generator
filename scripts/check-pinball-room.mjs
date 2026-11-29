@@ -211,7 +211,19 @@ try {
 		await toggle.press("Enter");
 		await list.waitFor();
 		assert.equal(await list.getByRole("listitem").count(), 30);
-		await toggle.press("Space");
+		assert.ok(
+			await list.evaluate((ol) => {
+				const course = ol.closest(".pinball-body").querySelector(".course");
+				return (
+					ol.getBoundingClientRect().top >=
+					course.getBoundingClientRect().bottom
+				);
+			}),
+		);
+		await list.press("Escape");
+		assert.ok(
+			await toggle.evaluate((button) => button === document.activeElement),
+		);
 		await list.waitFor({ state: "hidden" });
 		const width = page.viewportSize().width;
 		assert.ok(
@@ -231,7 +243,7 @@ try {
 	);
 	await host
 		.locator(".pinball-body")
-		.screenshot({ path: new URL("kitchen-course.png", dir).pathname });
+		.screenshot({ path: new URL("bento-course.png", dir).pathname });
 	await Promise.all(
 		pages.map((p) =>
 			p
