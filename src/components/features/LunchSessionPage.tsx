@@ -718,7 +718,7 @@ export default function LunchSessionPage({
 									}
 									onStart={start}
 								>
-									{(requestStart, exclusion) => (
+									{(requestStart, exclusion, gameCandidates) => (
 										<section
 											id={`${id}-draw-panel`}
 											className="room-draw-panel"
@@ -729,6 +729,7 @@ export default function LunchSessionPage({
 												{viewLabel}
 											</h2>
 											<RoomGameStage
+												gameCandidates={gameCandidates}
 												pinballFrames={room.pinballFrames}
 												pinballNumbers={places.map((place, index) => {
 													const roomIndex = snapshot?.candidates.findIndex(

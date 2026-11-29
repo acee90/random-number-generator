@@ -147,6 +147,9 @@ export function createWorld(b, count, random) {
 	const flashes = springs.map(() => -SPRING_RECHARGE),
 		lastY = balls.map((ball) => ball.GetPosition().y);
 	return {
+		firstFinishTick() {
+			return finishes[0]?.tick ?? null;
+		},
 		frame() {
 			return {
 				tick,
@@ -217,12 +220,8 @@ export function createWorld(b, count, random) {
 					fraction: Math.round(entry.fraction * 10000) / 10000,
 				});
 			}
-			// After the winner, return to the last remaining racers.
-			const focus = activeY.length
-				? finishes.length
-					? Math.min(...activeY)
-					: Math.max(...activeY)
-				: GOAL;
+			// Keep following the front of the remaining pack toward the finish line.
+			const focus = activeY.length ? Math.max(...activeY) : GOAL;
 			const top = Math.max(0, Math.min(HEIGHT - VIEW, focus - VIEW * 0.4));
 			camera += Math.max(-0.48, Math.min(0.48, (top - camera) * 0.065));
 			return finishes.length === balls.length;

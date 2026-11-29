@@ -68,13 +68,15 @@ export function roomDrawCopyText(
 			? [
 					draw.pinballFinishedCount !== undefined &&
 					draw.pinballFinishedCount < draw.pinballRanking.length
-						? `최종 순위 (${draw.pinballFinishedCount}/${draw.pinballRanking.length} 골인 시점 확정)`
+						? `최종 순위 (${draw.pinballFinishedCount}/${draw.pinballRanking.length} 골인 · 나머지 리타이어)`
 						: "골인 순위",
 					...draw.pinballRanking.map((i, k) => {
 						const crossed =
 							draw.pinballFinishedCount === undefined ||
 							k < draw.pinballFinishedCount;
-						return `${k + 1}위 · ${draw.candidates[i].name}${crossed ? "" : " (진행 중 확정)"}`;
+						return crossed
+							? `${k + 1}위 · ${draw.candidates[i].name}`
+							: `리타이어 · ${draw.candidates[i].name}`;
 					}),
 				]
 			: [
@@ -178,10 +180,11 @@ export function RoomDrawRecordBody({
 			{pinballRanking ? (
 				<>
 					<h4>{pinballPartial ? "최종 순위" : "골인 순위"}</h4>
-					{pinballPartial && (
+					{pinballPartial && draw.pinballFinishedCount !== undefined && (
 						<p className="room-probability-note">
-							{draw.pinballFinishedCount} / {pinballRanking.length} 골인 시점에
-							방장이 순위를 확정했습니다.
+							{draw.pinballFinishedCount} / {pinballRanking.length} 골인 ·
+							나머지 {pinballRanking.length - draw.pinballFinishedCount}개
+							리타이어
 						</p>
 					)}
 					<ol className="room-draw-candidates">
@@ -193,7 +196,9 @@ export function RoomDrawRecordBody({
 								<li key={draw.candidates[index]?.id ?? index}>
 									<strong>{draw.candidates[index].name}</strong>
 									<span>
-										{rank + 1}위{pinballPartial && crossed ? " · 골인" : ""}
+										{crossed
+											? `${rank + 1}위${pinballPartial ? " · 골인" : ""}`
+											: "리타이어"}
 									</span>
 								</li>
 							);

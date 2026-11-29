@@ -1,15 +1,28 @@
-import { Flag, LoaderCircle } from "lucide-react";
+import { ChevronDown, ListOrdered, LoaderCircle, Trophy } from "lucide-react";
 import {
 	type ReactNode,
 	type RefObject,
 	useEffect,
+	useId,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import { Button } from "@/components/ui/button";
 import type { LunchPlace } from "@/lib/lunch";
-import { maxPinballCandidates, type PinballFrame } from "@/lib/pinball";
-import { GOAL, SPRING_RECHARGE } from "@/lib/pinball/board";
+import {
+	maxPinballCandidates,
+	type PinballFrame,
+	pinballRetireCountdown,
+	pinballRetireSeconds,
+} from "@/lib/pinball";
+import {
+	GOAL,
+	HEIGHT,
+	SPRING_RECHARGE,
+	VIEW,
+	WIDTH,
+} from "@/lib/pinball/board";
 import { shuttles, shuttleX } from "@/lib/pinball/shuttles";
 import Course, { ballColor } from "./Course";
 import "./pinball.css";
@@ -61,18 +74,52 @@ export default function PinballStage({
 	const bumpers = useRef<SVGGElement>(null);
 	const clockOffsetRef = useRef(clockOffset);
 	clockOffsetRef.current = clockOffset;
+	const [expanded, setExpanded] = useState(false);
+	const rankingId = useId();
+	const showCourse = !ranking && !(reduced && running);
+	const viewport = useRef({ width: WIDTH, height: VIEW });
+	useLayoutEffect(() => {
+		const svg = board.current;
+		if (!svg || !showCourse) return;
+		// Re-observe whenever <Course key={running ? "live" : "ready"}> remounts the SVG.
+		svg.dataset.raceState = running ? "live" : "ready";
+		function resize() {
+			if (!svg) return;
+			const { width, height } = svg.getBoundingClientRect();
+			if (!width || !height) return;
+			// Keep both walls and enough track ahead of the leader visible on wide boards.
+			const worldWidth = Math.max(WIDTH + 1, (width / height) * 13);
+			const worldHeight = (worldWidth * height) / width;
+			viewport.current = { width: worldWidth, height: worldHeight };
+			svg.setAttribute(
+				"viewBox",
+				`${(WIDTH - worldWidth) / 2} ${svg.viewBox.baseVal.y} ${worldWidth} ${worldHeight}`,
+			);
+		}
+		resize();
+		if (typeof ResizeObserver === "undefined") return;
+		const observer = new ResizeObserver(resize);
+		observer.observe(svg);
+		return () => observer.disconnect();
+	}, [showCourse, running]);
 	const [live, setLive] = useState<PinballFrame>();
+	const [retireCountdown, setRetireCountdown] = useState<number | null>(null);
 	useEffect(() => {
 		setLive(undefined);
+		setRetireCountdown(null);
 		if (!running || !frames) return;
 		if (reduced) {
 			let shown = -1;
+			let shownCountdown: number | null = null;
 			const poll = () => {
 				const last = frames.current.at(-1);
 				if (!last || last.positions.length !== candidates.length) return;
-				if (shown !== last.standingsTick) {
+				const nextCountdown = pinballRetireCountdown(last);
+				if (shown !== last.standingsTick || shownCountdown !== nextCountdown) {
 					shown = last.standingsTick;
+					shownCountdown = nextCountdown;
 					setLive(last);
+					setRetireCountdown(nextCountdown);
 				}
 			};
 			poll();
@@ -82,6 +129,7 @@ export default function PinballStage({
 		let raf = 0,
 			painted = -1,
 			shown = -1;
+		let shownCountdown: number | null = null;
 		const movingGates = Array.from(
 			board.current?.querySelector("[data-shuttles]")?.children ?? [],
 		);
@@ -107,9 +155,13 @@ export default function PinballStage({
 				b = buffer[1] ?? a;
 			const fraction = (tick - a.tick) / (b.tick - a.tick || 1);
 			const lerp = (v: number, w: number) => v + (w - v) * fraction;
+			const { width, height } = viewport.current;
+			const camera =
+				((lerp(a.camera, b.camera) / 1000) * (HEIGHT - height)) /
+				(HEIGHT - VIEW);
 			board.current.setAttribute(
 				"viewBox",
-				`0 ${lerp(a.camera, b.camera) / 1000} 16 23`,
+				`${(WIDTH - width) / 2} ${camera} ${width} ${height}`,
 			);
 			const ballNodes = positions.current.children;
 			for (let i = 0; i < ballNodes.length; i++) {
@@ -149,8 +201,10 @@ export default function PinballStage({
 					circle.removeAttribute("transform");
 				}
 			}
-			if (shown !== a.standingsTick) {
+			const nextCountdown = pinballRetireCountdown(a, tick);
+			if (shown !== a.standingsTick || shownCountdown !== nextCountdown) {
 				shown = a.standingsTick;
+				shownCountdown = nextCountdown;
 				for (const { id } of a.finishes) {
 					positions.current.children[id - 1]?.setAttribute(
 						"visibility",
@@ -158,6 +212,7 @@ export default function PinballStage({
 					);
 				}
 				setLive(a);
+				setRetireCountdown(nextCountdown);
 			}
 			positions.current.dataset.tick = String(tick);
 		}
@@ -172,14 +227,19 @@ export default function PinballStage({
 		: running
 			? (live?.finishes.length ?? 0)
 			: 0;
+	const retiredCount = ranking ? Math.max(0, ranking.length - finished) : 0;
 	const hasPlaces = Boolean(ranking || racingStandings);
 	const leader = hasPlaces ? candidates[order[0]] : undefined;
 	const status = ranking
 		? "경기 종료"
 		: running
-			? live && live.tick > 0
-				? "경주 중"
-				: "출발 준비"
+			? retireCountdown !== null
+				? retireCountdown > 0
+					? `리타이어까지 ${retireCountdown}초`
+					: "경기 마무리 중"
+				: live && live.tick > 0
+					? "경주 중"
+					: "출발 준비"
 			: "출발 대기";
 	const overLimit = candidates.length > maxPinballCandidates;
 	const canEarlyFinish = Boolean(
@@ -191,12 +251,16 @@ export default function PinballStage({
 			live.finishes.length < candidates.length,
 	);
 	const displayNumbers = candidates.map((_, i) => numbers?.[i] ?? i + 1);
-	const showCourse = !ranking && !(reduced && running);
+	const finishSummary = retiredCount
+		? `${finished} 골인 · ${retiredCount} 리타이어`
+		: `${finished} / ${candidates.length} 골인`;
 	const announcement =
 		ranking && leader
-			? `경기 종료 · ${leader.name} 우승`
+			? retiredCount > 0
+				? `경기 종료 · ${leader.name} 우승 · ${retiredCount}개 리타이어`
+				: `경기 종료 · ${leader.name} 우승`
 			: finished > 0 && leader
-				? `${leader.name} 1등 골인`
+				? `${leader.name} 1등 골인 · ${pinballRetireSeconds}초 뒤 나머지 리타이어`
 				: status;
 	return (
 		<section className="pinball-stage" aria-label="핀볼 경주 보드">
@@ -206,26 +270,6 @@ export default function PinballStage({
 					{sound}
 				</div>
 			)}
-			<header>
-				<div className="pinball-heading">
-					<span className="pinball-flag">
-						<Flag aria-hidden="true" size={20} />
-					</span>
-					<div>
-						<p>{status}</p>
-						<h2 ref={titleRef} tabIndex={-1}>
-							{leader
-								? finished
-									? `${leader.name} 우승`
-									: `선두 · ${leader.name}`
-								: "출발선"}
-						</h2>
-					</div>
-				</div>
-				<span className="pinball-count">
-					{finished} / {candidates.length} 골인
-				</span>
-			</header>
 			<output className="sr-only">{announcement}</output>
 			<div
 				className="pinball-body"
@@ -239,72 +283,122 @@ export default function PinballStage({
 						labels={displayNumbers.slice(0, maxPinballCandidates)}
 					/>
 				)}
-				<section
-					className="pinball-list"
-					aria-label={
-						ranking ? "최종 순위" : running ? "실시간 순위" : "출전 후보"
-					}
-				>
-					<h3>
-						{ranking ? "최종 순위" : running ? "실시간 순위" : "출전 후보"}
-					</h3>
-					{reduced && running && (
-						<p className="pinball-reduced-note">
-							동작 줄이기 설정으로 보드 움직임 대신 실시간 진행률을 표시해요.
-						</p>
-					)}
-					<ol
-						// biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable ranking list needs keyboard focus access.
-						tabIndex={0}
-						aria-label="전체 후보 순위"
-						data-standings-tick={
-							running && live && live.tick > 0 ? live.standingsTick : undefined
-						}
+				{finished > 0 && leader && (
+					<div className="pinball-winner-bar">
+						<h2 className="pinball-winner" ref={titleRef} tabIndex={-1}>
+							<Trophy size={18} aria-hidden="true" />
+							{leader.name} 우승
+						</h2>
+						{running && retireCountdown !== null && (
+							<span className="pinball-countdown">{status}</span>
+						)}
+					</div>
+				)}
+				{(ranking || running) && (
+					<section
+						className="pinball-list"
+						aria-label={ranking ? "최종 순위" : "실시간 순위"}
+						data-overlay={showCourse || undefined}
 					>
-						{order.map((index, rank) => {
-							const badgeNumber = displayNumbers[index] ?? index + 1;
-							const crossed = rank < finished;
-							const progress =
-								reduced && running && live && !crossed
-									? Math.min(
-											99,
-											Math.max(
-												0,
-												Math.round(
-													((live.positions[index]?.[1] ?? 0) / (GOAL * 1000)) *
-														100,
+						{showCourse ? (
+							<Button
+								variant="secondary"
+								size="touch"
+								className="pinball-ranking-toggle"
+								aria-label="실시간 순위"
+								aria-expanded={expanded}
+								aria-controls={rankingId}
+								onClick={() => setExpanded(!expanded)}
+							>
+								<ListOrdered aria-hidden="true" size={16} />
+								<span>{leader ? `1위 ${leader.name}` : "실시간 순위"}</span>
+								<ChevronDown aria-hidden="true" size={16} />
+							</Button>
+						) : (
+							<h3>
+								{ranking ? "최종 순위" : "실시간 순위"}{" "}
+								<small>{finishSummary}</small>
+							</h3>
+						)}
+						{reduced && running && (
+							<p className="pinball-reduced-note">
+								동작 줄이기 설정으로 보드 움직임 대신 실시간 진행률을 표시해요.
+							</p>
+						)}
+						<ol
+							id={rankingId}
+							hidden={showCourse && !expanded}
+							// biome-ignore lint/a11y/noNoninteractiveTabindex: Scrollable ranking list needs keyboard focus access.
+							tabIndex={0}
+							aria-label="전체 후보 순위"
+							data-standings-tick={
+								running && live && live.tick > 0
+									? live.standingsTick
+									: undefined
+							}
+						>
+							{order.map((index, rank) => {
+								const badgeNumber = displayNumbers[index] ?? index + 1;
+								const crossed = rank < finished;
+								const retired = Boolean(ranking && !crossed);
+								const progress =
+									reduced && running && live && !crossed
+										? Math.min(
+												99,
+												Math.max(
+													0,
+													Math.round(
+														((live.positions[index]?.[1] ?? 0) /
+															(GOAL * 1000)) *
+															100,
+													),
 												),
-											),
-										)
-									: undefined;
-							return (
-								<li
-									key={candidates[index]?.id ?? index}
-									data-id={index}
-									data-lead={(hasPlaces && rank === 0) || undefined}
-								>
-									{hasPlaces && <strong>{rank + 1}위</strong>}
-									<i style={{ backgroundColor: ballColor(badgeNumber) }}>
-										{badgeNumber}
-									</i>
-									<span>{candidates[index]?.name}</span>
-									{crossed ? (
-										<small>골인</small>
-									) : progress !== undefined ? (
-										<small className="pinball-progress-label">
-											{progress}%
-										</small>
-									) : null}
-								</li>
-							);
-						})}
-					</ol>
-				</section>
+											)
+										: undefined;
+								return (
+									<li
+										key={candidates[index]?.id ?? index}
+										data-id={index}
+										data-lead={(hasPlaces && rank === 0) || undefined}
+										data-retired={retired || undefined}
+									>
+										{hasPlaces &&
+											(retired ? (
+												<strong
+													className="pinball-retired-rank"
+													aria-hidden="true"
+												>
+													—
+												</strong>
+											) : (
+												<strong>{rank + 1}위</strong>
+											))}
+										<i style={{ backgroundColor: ballColor(badgeNumber) }}>
+											{badgeNumber}
+										</i>
+										<span>{candidates[index]?.name}</span>
+										{crossed ? (
+											<small>골인</small>
+										) : retired ? (
+											<small className="pinball-retired-label">리타이어</small>
+										) : progress !== undefined ? (
+											<small className="pinball-progress-label">
+												{progress}%
+											</small>
+										) : null}
+									</li>
+								);
+							})}
+						</ol>
+					</section>
+				)}
 			</div>
 			{canEarlyFinish && live && (
 				<div className="pinball-start pinball-early-finish">
 					<p className="pinball-note">
-						1등이 골인했어요. 남은 공을 기다리거나 지금 순위를 확정할 수 있어요.
+						{retireCountdown && retireCountdown > 0
+							? `${retireCountdown}초 뒤 남은 공은 리타이어돼요. 지금 바로 순위를 확정할 수도 있어요.`
+							: "남은 공을 리타이어 처리하고 있어요."}
 					</p>
 					<Button
 						size="touch"

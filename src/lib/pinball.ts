@@ -1,4 +1,6 @@
 export const maxPinballCandidates = 30;
+export const pinballRetireSeconds = 5;
+export const pinballRetireTicks = pinballRetireSeconds * 60;
 
 export type RaceState = {
 	tick: number;
@@ -15,6 +17,28 @@ export type PinballFrame = RaceState & {
 	standings: number[];
 	standingsTick: number;
 };
+/** Remaining whole seconds until non-finishers retire after 1st place crosses, or null if inactive. */
+export function pinballRetireCountdown(
+	state: Pick<RaceState, "tick" | "finishes" | "positions">,
+	displayTick = state.tick,
+): number | null {
+	if (
+		state.finishes.length === 0 ||
+		state.finishes.length >= state.positions.length
+	)
+		return null;
+	const deadline = state.finishes[0].tick + pinballRetireTicks;
+	return Math.max(0, Math.ceil((deadline - displayTick) / 60));
+}
+export function isPinballRetireDeadlineReached(
+	state: Pick<RaceState, "tick" | "finishes" | "positions">,
+): boolean {
+	return (
+		state.finishes.length > 0 &&
+		state.finishes.length < state.positions.length &&
+		state.tick >= state.finishes[0].tick + pinballRetireTicks
+	);
+}
 /** Finished places are final. On this downhill course, a lower ball leads. */
 export function rankPinball(state: RaceState): number[] {
 	const finished = state.finishes.map((entry) => entry.id - 1);

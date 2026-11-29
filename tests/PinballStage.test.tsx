@@ -70,6 +70,11 @@ describe("PinballStage", () => {
 		);
 
 		const finishButton = screen.getByRole("button", { name: "지금 결과 확정" });
+		const toggle = screen.getByRole("button", { name: "실시간 순위" });
+		expect(toggle.getAttribute("aria-expanded")).toBe("false");
+		fireEvent.click(toggle);
+		expect(screen.getByRole("list", { name: "전체 후보 순위" })).toBeTruthy();
+		expect(screen.getByText("리타이어까지 5초")).toBeTruthy();
 		fireEvent.click(finishButton);
 		expect(onFinish).toHaveBeenCalledWith("round-1");
 	});
@@ -226,8 +231,10 @@ describe("PinballStage", () => {
 				actions={null}
 			/>,
 		);
-		expect(screen.getByText("1 / 3 골인")).toBeTruthy();
+		expect(screen.getByText("1 골인 · 2 리타이어")).toBeTruthy();
 		const list = screen.getByRole("list", { name: "전체 후보 순위" });
 		expect(within(list).getAllByText("골인")).toHaveLength(1);
+		expect(within(list).getAllByText("리타이어")).toHaveLength(2);
+		expect(list.querySelectorAll("li[data-retired]")).toHaveLength(2);
 	});
 });

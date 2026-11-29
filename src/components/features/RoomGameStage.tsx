@@ -1,6 +1,7 @@
 import {
 	type ComponentProps,
 	type CSSProperties,
+	type ReactNode,
 	type RefObject,
 	useEffect,
 	useId,
@@ -41,6 +42,7 @@ type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
 	draw: RoomDraw | null;
 	viewMode?: DrawView;
+	gameCandidates?: ReactNode;
 	pinballFrames?: RefObject<PinballFrame[]>;
 	pinballNumbers?: readonly number[];
 	onFinishPinball?: (round: string) => boolean;
@@ -107,6 +109,7 @@ export default function RoomGameStage({
 	draw,
 	viewMode,
 	activeDraw,
+	gameCandidates,
 	pinballFrames,
 	pinballNumbers,
 	onFinishPinball,
@@ -336,7 +339,12 @@ export default function RoomGameStage({
 				titleRef={titleRef}
 				clockOffset={clockOffset}
 				reduced={Boolean(reducedMotion)}
-				options={options}
+				options={
+					<>
+						{gameCandidates}
+						{options}
+					</>
+				}
 				sound={soundControl}
 				actions={
 					<>

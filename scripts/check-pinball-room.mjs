@@ -42,7 +42,13 @@ const standingsByTick = new Map();
 function listener() {
 	const hash = createHash("sha256");
 	const final = Promise.withResolvers();
-	const acc = { count: 0, winnerDuringRace: false, final: final.promise };
+	const acc = {
+		count: 0,
+		winnerDuringRace: false,
+		firstFinishTick: null,
+		lastTick: 0,
+		final: final.promise,
+	};
 	traces.push(acc);
 	return (data) => {
 		const f = JSON.parse(data);
@@ -50,6 +56,9 @@ function listener() {
 		if (f.type === "pinball") {
 			hash.update(data);
 			acc.count++;
+			acc.lastTick = f.tick;
+			if (f.finishes.length > 0 && acc.firstFinishTick === null)
+				acc.firstFinishTick = f.finishes[0].tick;
 			if (f.standingsTick === f.tick) {
 				const finished = f.finishes.map((e) => e.id - 1);
 				const racing = f.positions
@@ -61,10 +70,16 @@ function listener() {
 			}
 			if (f.finishes.length > 0 && f.finishes.length < 30)
 				acc.winnerDuringRace = true;
-			if (f.finishes.length === 30) acc.digest = hash.digest("hex");
 		}
-		if (f.type === "snapshot" && f.snapshot.draw?.pinballRanking) {
+		if (
+			f.type === "snapshot" &&
+			f.snapshot.draw?.pinballRanking &&
+			!acc.digest
+		) {
 			acc.ranking = f.snapshot.draw.pinballRanking;
+			acc.finishedCount =
+				f.snapshot.draw.pinballFinishedCount ?? acc.ranking.length;
+			acc.digest = hash.digest("hex");
 			final.resolve();
 		}
 	};
@@ -189,6 +204,15 @@ try {
 		pose.x.forEach((x, i) =>
 			assert.ok(Math.abs(x - shuttleX(shuttles[i], pose.tick)) < 0.0001),
 		);
+		const toggle = page.getByRole("button", { name: "실시간 순위" });
+		const list = page.getByRole("list", { name: "전체 후보 순위" });
+		assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+		await toggle.focus();
+		await toggle.press("Enter");
+		await list.waitFor();
+		assert.equal(await list.getByRole("listitem").count(), 30);
+		await toggle.press("Space");
+		await list.waitFor({ state: "hidden" });
 		const width = page.viewportSize().width;
 		assert.ok(
 			await page.evaluate(
@@ -216,12 +240,16 @@ try {
 				.waitFor({ timeout: 150000 }),
 		),
 	);
+	await host
+		.locator(".pinball-countdown")
+		.waitFor({ timeout: 5000 })
+		.catch(() => {});
+	await host.screenshot({
+		path: new URL("countdown-1280.png", dir).pathname,
+	});
 	await Promise.all(
 		pages.map((p) =>
-			p
-				.locator(".pinball-stage header p")
-				.filter({ hasText: "경기 종료" })
-				.waitFor({ timeout: 150000 }),
+			p.getByRole("region", { name: "최종 순위" }).waitFor({ timeout: 150000 }),
 		),
 	);
 	// Other sockets may still be delivering the final messages after Chrome paints the result.
@@ -232,11 +260,16 @@ try {
 		),
 	]);
 	const ranking = traces[0].ranking;
+	const finishedCount = traces[0].finishedCount;
 	assert.equal(new Set(ranking).size, 30);
+	assert.ok(finishedCount >= 1 && finishedCount <= 30);
+	assert.ok(traces[0].firstFinishTick !== null);
+	assert.ok(traces[0].lastTick <= traces[0].firstFinishTick + 300);
 	for (const t of traces) {
 		assert.ok(t.winnerDuringRace && t.digest);
 		assert.equal(t.digest, traces[0].digest);
 		assert.deepEqual(t.ranking, ranking);
+		assert.equal(t.finishedCount, finishedCount);
 	}
 	for (const page of pages) {
 		const observations = await page.evaluate(() => window.observedStandings);
@@ -245,11 +278,18 @@ try {
 		for (const [tick, ranks] of observations)
 			assert.deepEqual(ranks, standingsByTick.get(tick));
 	}
-	for (const p of pages)
+	for (const p of pages) {
 		assert.deepEqual(
 			await p.locator(".pinball-list li span").allTextContents(),
 			ranking.map((i) => candidates[i].name),
 		);
+		assert.equal(
+			await p.locator(".pinball-list li[data-retired]").count(),
+			30 - finishedCount,
+		);
+	}
+	await host.screenshot({ path: new URL("result-1280.png", dir).pathname });
+	await pages[1].screenshot({ path: new URL("result-597.png", dir).pathname });
 	await pages[2].screenshot({ path: new URL("result-320.png", dir).pathname });
 	await joinPage(pages[1], "관전자1");
 	await pages[1].locator(".pinball-list li").first().waitFor();
@@ -269,6 +309,10 @@ try {
 		chromeViewports: [1280, 597, 320],
 		standingsUpdates: standingsByTick.size,
 		snapshots: traces[0].count,
+		finishedCount,
+		retiredCount: 30 - finishedCount,
+		firstFinishTick: traces[0].firstFinishTick,
+		lastTick: traces[0].lastTick,
 		sha256: traces[0].digest,
 		ranking,
 	};

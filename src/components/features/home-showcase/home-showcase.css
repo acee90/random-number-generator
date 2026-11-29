@@ -110,13 +110,15 @@
 	min-inline-size: 0;
 	padding: 8px;
 	border: none;
-	border-radius: var(--panel-radius);
+	border-radius: calc(var(--control-radius) + 8px);
 	background: var(--card);
 }
 .how-stage {
 	position: relative;
 	display: grid;
 	place-items: center;
+	inline-size: 100%;
+	grid-template-columns: minmax(0, 1fr);
 	aspect-ratio: 1.55;
 	min-block-size: 180px;
 	padding: 32px 16px 16px;

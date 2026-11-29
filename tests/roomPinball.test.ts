@@ -4,7 +4,12 @@ import {
 	parseRoomSnapshot,
 	parseServerMessage,
 } from "@/lib/lunchRoom";
-import { rankPinball } from "@/lib/pinball";
+import {
+	isPinballRetireDeadlineReached,
+	pinballRetireCountdown,
+	pinballRetireTicks,
+	rankPinball,
+} from "@/lib/pinball";
 import {
 	beginRoomDraw,
 	createRoomSnapshot,
@@ -111,6 +116,60 @@ describe("핀볼 완주 기록", () => {
 			flashes: [],
 		};
 		expect(rankPinball(frame)).toEqual([3, 1, 0, 2]);
+	});
+	it("1등 골인 후 5초 카운트다운과 리타이어 마감 시점을 계산한다", () => {
+		const base = {
+			positions: [
+				[0, 106],
+				[0, 80],
+				[0, 70],
+			],
+		};
+		expect(pinballRetireCountdown({ ...base, tick: 100, finishes: [] })).toBe(
+			null,
+		);
+		expect(
+			pinballRetireCountdown({
+				...base,
+				tick: 100,
+				finishes: [{ id: 1, tick: 100, fraction: 0.5 }],
+			}),
+		).toBe(5);
+		expect(
+			pinballRetireCountdown(
+				{
+					...base,
+					tick: 250,
+					finishes: [{ id: 1, tick: 100, fraction: 0.5 }],
+				},
+				250,
+			),
+		).toBe(3);
+		expect(
+			isPinballRetireDeadlineReached({
+				...base,
+				tick: 100 + pinballRetireTicks - 1,
+				finishes: [{ id: 1, tick: 100, fraction: 0.5 }],
+			}),
+		).toBe(false);
+		expect(
+			isPinballRetireDeadlineReached({
+				...base,
+				tick: 100 + pinballRetireTicks,
+				finishes: [{ id: 1, tick: 100, fraction: 0.5 }],
+			}),
+		).toBe(true);
+		expect(
+			pinballRetireCountdown({
+				...base,
+				tick: 100 + pinballRetireTicks,
+				finishes: [
+					{ id: 1, tick: 100, fraction: 0.5 },
+					{ id: 2, tick: 200, fraction: 0.5 },
+					{ id: 3, tick: 260, fraction: 0.5 },
+				],
+			}),
+		).toBe(null);
 	});
 	it("공 수를 벗어난 실시간 상태를 거부한다", () => {
 		const frame = {

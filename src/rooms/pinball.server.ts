@@ -1,6 +1,10 @@
 import makeBox2D from "box2d-wasm/dist/es/Box2D.js";
 import wasm from "box2d-wasm/dist/es/Box2D.wasm?module";
-import { type PinballFrame, rankPinball } from "@/lib/pinball";
+import {
+	type PinballFrame,
+	pinballRetireTicks,
+	rankPinball,
+} from "@/lib/pinball";
 import { createWorld } from "@/lib/pinball/world.js";
 
 /** Keep one shared Box2D WASM heap per isolate; each race destroys its own world. */
@@ -78,15 +82,28 @@ export async function runPinball(
 				while (tick < target && !done) {
 					done = race.advance();
 					tick++;
+					const firstFinishTick = race.firstFinishTick();
+					if (
+						!done &&
+						firstFinishTick !== null &&
+						tick >= firstFinishTick + pinballRetireTicks
+					)
+						break;
 				}
 			}
+			const firstFinishTick = race.firstFinishTick();
+			const retired =
+				!done &&
+				firstFinishTick !== null &&
+				tick >= firstFinishTick + pinballRetireTicks;
 			const early =
 				!done &&
-				(earlyBeforeStep || race.frame().finishes.length > 0) &&
+				!retired &&
+				(earlyBeforeStep || firstFinishTick !== null) &&
 				Boolean(shouldFinish?.());
-			const state = frame(done || early);
+			const state = frame(done || retired || early);
 			publish(state);
-			if (done || early) {
+			if (done || retired || early) {
 				const finishedAt = Date.now();
 				await new Promise((resolve) =>
 					setTimeout(resolve, pinballRevealGraceMs),

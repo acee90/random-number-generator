@@ -100,6 +100,7 @@ export default function RoomLifecyclePanel({
 			options?: Pick<RoomDrawStartOptions, "driveId" | "driveStartIndex">,
 		) => boolean,
 		exclusion: ExclusionOptions,
+		gameCandidates: ReactNode,
 	) => ReactNode;
 }) {
 	const id = useId();
@@ -696,74 +697,80 @@ export default function RoomLifecyclePanel({
 		included: !("status" in member) || member.status === "online",
 	}));
 
+	const pinballBoard = viewMode === "pinball" && !listScreen;
+	const candidateTools = (
+		<div className="room-lifecycle-tools">
+			{!listScreen && snapshot && (isHost || candidates.length > 0) && (
+				<Button
+					ref={candidatesButtonRef}
+					variant="outline"
+					aria-describedby={`${id}-candidate-count`}
+					title={
+						isHost && onEditResult && !solo
+							? "투표를 마감하고 후보 편집"
+							: undefined
+					}
+					aria-expanded={isHost ? undefined : guestCandidatesOpen}
+					aria-controls={isHost ? undefined : `${id}-guest-candidates`}
+					aria-busy={editPending || undefined}
+					disabled={
+						isHost &&
+						(locked ||
+							(phase !== "waiting" && !onEditResult) ||
+							Boolean(
+								snapshot.draw && room.votePendingDrawId === snapshot.draw.id,
+							))
+					}
+					onClick={
+						isHost
+							? openEditor
+							: () => setGuestCandidatesOpen(!guestCandidatesOpen)
+					}
+				>
+					{editPending ? (
+						<LoaderCircle
+							className="motion-safe:animate-spin"
+							aria-hidden="true"
+						/>
+					) : (
+						<List aria-hidden="true" />
+					)}
+					후보
+					<span className="room-candidate-count" aria-hidden="true">
+						{eligible.length}
+					</span>
+				</Button>
+			)}
+			<span className="sr-only" id={`${id}-candidate-count`}>
+				전체 후보 {candidates.length}개 중 이번 추첨 {eligible.length}개
+			</span>
+		</div>
+	);
+
 	return (
 		<section
 			className="room-lifecycle-panel"
 			data-phase={phase}
 			aria-label="게임 진행"
 		>
-			<div className="room-lifecycle-heading" hidden={isHost && listScreen}>
-				<div className="room-phase-title">
-					{listScreen && (
-						<h2 ref={phaseTitleRef} tabIndex={-1}>
-							{phaseLabel}
-						</h2>
-					)}
-					{!listScreen && snapshot && (
-						<span className="room-view-label">
-							<span className="sr-only">현재 게임 · </span>
-							{drawViewLabels[viewMode]}
-						</span>
-					)}
-				</div>
-				<div className="room-lifecycle-tools">
-					{!listScreen && snapshot && (isHost || candidates.length > 0) && (
-						<Button
-							ref={candidatesButtonRef}
-							variant="outline"
-							aria-describedby={`${id}-candidate-count`}
-							title={
-								isHost && onEditResult && !solo
-									? "투표를 마감하고 후보 편집"
-									: undefined
-							}
-							aria-expanded={isHost ? undefined : guestCandidatesOpen}
-							aria-controls={isHost ? undefined : `${id}-guest-candidates`}
-							aria-busy={editPending || undefined}
-							disabled={
-								isHost &&
-								(locked ||
-									(phase !== "waiting" && !onEditResult) ||
-									Boolean(
-										snapshot.draw &&
-											room.votePendingDrawId === snapshot.draw.id,
-									))
-							}
-							onClick={
-								isHost
-									? openEditor
-									: () => setGuestCandidatesOpen(!guestCandidatesOpen)
-							}
-						>
-							{editPending ? (
-								<LoaderCircle
-									className="motion-safe:animate-spin"
-									aria-hidden="true"
-								/>
-							) : (
-								<List aria-hidden="true" />
-							)}
-							후보
-							<span className="room-candidate-count" aria-hidden="true">
-								{eligible.length}
+			{!pinballBoard && (
+				<div className="room-lifecycle-heading" hidden={isHost && listScreen}>
+					<div className="room-phase-title">
+						{listScreen && (
+							<h2 ref={phaseTitleRef} tabIndex={-1}>
+								{phaseLabel}
+							</h2>
+						)}
+						{!listScreen && snapshot && (
+							<span className="room-view-label">
+								<span className="sr-only">현재 게임 · </span>
+								{drawViewLabels[viewMode]}
 							</span>
-						</Button>
-					)}
-					<span className="sr-only" id={`${id}-candidate-count`}>
-						전체 후보 {candidates.length}개 중 이번 추첨 {eligible.length}개
-					</span>
+						)}
+					</div>
+					{candidateTools}
 				</div>
-			</div>
+			)}
 
 			{!isHost && !listScreen && (
 				<section
@@ -1153,15 +1160,19 @@ export default function RoomLifecyclePanel({
 						data-result={showResult || undefined}
 					>
 						<div className="room-lifecycle-main">
-							{children(requestStart, {
-								snapshot,
-								isHost,
-								locked,
-								busy,
-								showResult,
-								onToggle: room.updateRoomOptions,
-								onReset: room.resetExclusions,
-							})}
+							{children(
+								requestStart,
+								{
+									snapshot,
+									isHost,
+									locked,
+									busy,
+									showResult,
+									onToggle: room.updateRoomOptions,
+									onReset: room.resetExclusions,
+								},
+								pinballBoard ? candidateTools : null,
+							)}
 						</div>
 					</div>
 					{!busy && eligible.length === 0 && (
