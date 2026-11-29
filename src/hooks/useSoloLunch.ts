@@ -332,7 +332,9 @@ export function useSoloLunch(
 		if (updateRoomDrive(next, drawId, message, now)) commit(next);
 	};
 
+	const pinballFrames = useRef<import("@/lib/pinball").PinballFrame[]>([]);
 	const room = {
+		pinballFrames,
 		snapshot: { ...snapshot, ...visibleRoomExclusions(snapshot) },
 		self,
 		connection: snapshot.status === "closed" ? "closed" : "connected",

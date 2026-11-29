@@ -1,3 +1,8 @@
+import {
+	isPinballFrame,
+	maxPinballCandidates,
+	type PinballFrame,
+} from "./pinball";
 import type { RandomSource } from "@/services/randomCore";
 import { type DrawView, isDrawView, readDrawView } from "./drawView";
 import {
@@ -113,6 +118,7 @@ export interface RoomExclusionRecord {
 }
 
 export interface RoomDraw {
+	pinballRanking?: number[];
 	viewMode?: DrawView;
 	id: string;
 	candidates: LunchPlace[];
@@ -417,6 +423,7 @@ function parseChatTrace(value: unknown): ChatTrace | undefined {
 }
 
 export type ServerMessage =
+	| PinballFrame
 	| {
 			type: "chat-ack" | "chat-message";
 			roomId: string;
@@ -976,8 +983,10 @@ function parseDraw(value: unknown): RoomDraw | null {
 			!isVersion(value.candidateSetVersion)) ||
 		(value.spinPower !== undefined && !isRoomSpinPower(value.spinPower)) ||
 		typeof value.durationMs !== "number" ||
-		(value.durationMs !== getRoomDrawDuration(value.spinPower) &&
-			!(value.spinPower === undefined && value.durationMs === 7200)) ||
+		(value.viewMode === "pinball"
+			? !Number.isSafeInteger(value.durationMs) || value.durationMs < 1
+			: value.durationMs !== getRoomDrawDuration(value.spinPower) &&
+				!(value.spinPower === undefined && value.durationMs === 7200)) ||
 		value.fromRotation !== 0 ||
 		typeof value.toRotation !== "number" ||
 		!Number.isFinite(value.toRotation) ||
@@ -996,6 +1005,20 @@ function parseDraw(value: unknown): RoomDraw | null {
 		!Number.isSafeInteger(value.winnerIndex) ||
 		value.winnerIndex < 0 ||
 		value.winnerIndex >= candidates.length
+	)
+		return null;
+	const ranking = value.pinballRanking;
+	if (
+		value.viewMode === "pinball" &&
+		(value.drive !== undefined ||
+			!Array.isArray(ranking) ||
+			ranking.length !== candidates.length ||
+			ranking.length > maxPinballCandidates ||
+			new Set(ranking).size !== ranking.length ||
+			ranking[0] !== value.winnerIndex ||
+			!ranking.every(
+				(i) => Number.isInteger(i) && i >= 0 && i < candidates.length,
+			))
 	)
 		return null;
 	const toRotation = getRoomDrawRotation(
@@ -1065,6 +1088,9 @@ function parseDraw(value: unknown): RoomDraw | null {
 	)
 		return null;
 	return {
+		...(value.viewMode === "pinball" && {
+			pinballRanking: ranking as number[],
+		}),
 		id: value.id,
 		candidates,
 		winnerIndex: value.winnerIndex,
@@ -1573,6 +1599,8 @@ export function parseServerMessage(raw: unknown): ServerMessage | null {
 	const value = parseJson(raw, lunchRoomLimits.maxServerMessageBytes);
 	if (!isRecord(value)) return null;
 	switch (value.type) {
+		case "pinball":
+			return isPinballFrame(value) ? value : null;
 		case "ack":
 			return isId(value.requestId)
 				? { type: "ack", requestId: value.requestId }

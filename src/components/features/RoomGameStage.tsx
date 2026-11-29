@@ -1,3 +1,5 @@
+import PinballStage from "./pinball/PinballStage";
+import type { PinballFrame } from "@/lib/pinball";
 import {
 	type ComponentProps,
 	type CSSProperties,
@@ -39,6 +41,7 @@ type WheelProps = ComponentProps<typeof LunchWheel>;
 type Props = Omit<FeedbackOptions, "draw"> & {
 	draw: RoomDraw | null;
 	viewMode?: DrawView;
+	pinballFrames?: RefObject<PinballFrame[]>;
 	/** Frozen round used by the animation before draw is released to voting. */
 	activeDraw?: RoomDraw | null;
 	clockOffset?: number;
@@ -101,6 +104,7 @@ export default function RoomGameStage({
 	draw,
 	viewMode,
 	activeDraw,
+	pinballFrames,
 	clockOffset = 0,
 	drive,
 	driveAdjustment,
@@ -307,6 +311,48 @@ export default function RoomGameStage({
 			<DrawPresentationControls sound={sound} />
 		</div>
 	);
+	if (mode === "pinball" && wheel) {
+		return (
+			<PinballStage
+				key={draw?.id ?? "race"}
+				candidates={wheel.candidates}
+				frames={pinballFrames}
+				ranking={draw?.pinballRanking}
+				running={phase === "fetching" || phase === "spinning"}
+				canStart={hostCanStart}
+				host={isHost}
+				start={wheel.onDraw}
+				buttonRef={wheel.buttonRef}
+				titleRef={titleRef}
+				clockOffset={clockOffset}
+				reduced={Boolean(reducedMotion)}
+				options={options}
+				actions={
+					<>
+						{draw && showVoting && (
+							<RoomFeedbackDetails
+								draw={draw}
+								{...voting}
+								isHost={isHost}
+								mode="results"
+								feedback={feedback}
+								reducedMotion={reducedMotion}
+							/>
+						)}
+						{draw && showNext && (
+							<RoomResultActions
+								canRedraw={canRedraw}
+								disabled={resultDisabled}
+								nextPending={nextPending}
+								onNext={onNext}
+								onRedraw={onRedraw}
+							/>
+						)}
+					</>
+				}
+			/>
+		);
+	}
 	if (slot && wheel) {
 		return (
 			<div data-own-choice={feedback.ownChoice}>

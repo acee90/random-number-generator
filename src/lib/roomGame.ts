@@ -471,7 +471,7 @@ export function startRoomSpin(
 		landingFraction,
 		votes: [],
 	};
-	if (driveIntent) {
+	if (driveIntent && prepared.viewMode !== "pinball") {
 		const index = driveIntent.startIndex ?? 0;
 		const origin =
 			prepared.viewMode === "slot-v1" && index < prepared.candidates.length
@@ -496,6 +496,34 @@ export function startRoomSpin(
 	snapshot.candidateSetVersion = prepared.candidateSetVersion;
 	snapshot.draw = draw;
 	snapshot.status = "drawing";
+	snapshot.revision = (snapshot.revision ?? snapshot.listVersion) + 1;
+}
+
+export function finishPinballDraw(
+	snapshot: RoomSnapshot,
+	prepared: ReturnType<typeof prepareRoomDraw>,
+	id: string,
+	startedAt: number,
+	ranking: number[],
+) {
+	const winnerIndex = ranking[0];
+	const draw: RoomDraw = {
+		...prepared,
+		id,
+		viewMode: "pinball",
+		pinballRanking: ranking,
+		winnerIndex,
+		timestamp: startedAt,
+		startedAt,
+		durationMs: Math.max(1, Date.now() - startedAt),
+		source: "csprng",
+		fromRotation: 0,
+		toRotation: getRoomDrawRotation(winnerIndex, ranking.length),
+		votes: [],
+	};
+	recordRoomDrawMetadata(snapshot, draw, prepared.excludeDrawn);
+	snapshot.draw = draw;
+	snapshot.status = "result";
 	snapshot.revision = (snapshot.revision ?? snapshot.listVersion) + 1;
 }
 

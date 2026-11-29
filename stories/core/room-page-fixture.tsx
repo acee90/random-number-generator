@@ -402,6 +402,7 @@ export function RoomPageFixtureProvider({
 		return true;
 	}
 	const room: RoomState = {
+		pinballFrames: { current: [] },
 		...frame,
 		snapshot: options.entryLoading
 			? null

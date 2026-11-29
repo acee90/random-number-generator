@@ -651,6 +651,7 @@ export default function LunchSessionPage({
 							{sound.error}
 						</output>
 						<RoomGameWorkspace
+							online={!solo}
 							chatCollapsed={solo ? undefined : chatCollapsed}
 							active={viewMode}
 							pendingTarget={switchPendingTarget ?? undefined}
@@ -720,6 +721,7 @@ export default function LunchSessionPage({
 												{viewLabel}
 											</h2>
 											<RoomGameStage
+												pinballFrames={room.pinballFrames}
 												viewMode={viewMode}
 												activeDraw={displayedDraw}
 												drive={drive}

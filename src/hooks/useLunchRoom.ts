@@ -1,3 +1,4 @@
+import type { PinballFrame } from "@/lib/pinball";
 import PartySocket from "partysocket";
 import {
 	useCallback,
@@ -147,6 +148,7 @@ export function useLunchRoom(
 		null,
 	);
 	const [clockOffset, setClockOffset] = useState(0);
+	const pinballFrames = useRef<PinballFrame[]>([]);
 	const socketRef = useRef<PartySocket | null>(null);
 	const snapshotRef = useRef<RoomSnapshot | null>(null);
 	const selfRef = useRef<RoomSelf | null>(null);
@@ -503,6 +505,15 @@ export function useLunchRoom(
 				});
 				return;
 			}
+			if (message.type === "pinball") {
+				const buffer = pinballFrames.current;
+				if (buffer.at(-1)?.round !== message.round) buffer.length = 0;
+				buffer.push(message);
+				if (buffer.length > 40) buffer.shift();
+				return;
+			}
+			if (message.type === "snapshot" && message.snapshot.status !== "fetching")
+				pinballFrames.current.length = 0;
 			if (message.type === "error") {
 				if (terminalCodes.has(message.code)) {
 					stop(message.message);
@@ -1473,6 +1484,7 @@ export function useLunchRoom(
 	);
 
 	return {
+		pinballFrames,
 		entryLoading:
 			requireEntry &&
 			(!currentScope ||

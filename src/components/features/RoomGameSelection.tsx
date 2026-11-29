@@ -4,6 +4,7 @@ import {
 	ChevronDown,
 	Disc3,
 	GalleryVertical,
+	Orbit,
 	List,
 	LoaderCircle,
 } from "lucide-react";
@@ -30,6 +31,7 @@ import { type DrawView, drawViewLabels } from "@/lib/drawView";
 const games = [
 	{ id: "slot-v1", icon: GalleryVertical },
 	{ id: "wheel", icon: Disc3 },
+	{ id: "pinball", icon: Orbit },
 ] as const;
 
 export type GameSwitchPromptReason =
@@ -60,6 +62,7 @@ function withTopic(word: string) {
 export function RoomGameWorkspace({
 	children,
 	chatCollapsed,
+	online = true,
 	active,
 	pendingTarget,
 	editingTarget,
@@ -69,6 +72,7 @@ export function RoomGameWorkspace({
 }: {
 	children: ReactNode;
 	chatCollapsed?: boolean;
+	online?: boolean;
 	active: DrawView;
 	pendingTarget?: DrawView;
 	editingTarget?: DrawView;
@@ -76,6 +80,9 @@ export function RoomGameWorkspace({
 	disabled: boolean;
 	onSelect: (game: DrawView, trigger: HTMLButtonElement) => void;
 }) {
+	const availableGames = online
+		? games
+		: games.filter((game) => game.id !== "pinball");
 	const mobileTrigger = useRef<HTMLButtonElement>(null);
 	const choosing = useRef(false);
 	return (
@@ -84,7 +91,7 @@ export function RoomGameWorkspace({
 				<nav className="room-game-nav" aria-label="게임 목록">
 					<div className="room-game-rail">
 						<h2>게임 목록</h2>
-						{games.map(({ id, icon: Icon }) => (
+						{availableGames.map(({ id, icon: Icon }) => (
 							<Button
 								key={id}
 								size="touch"
@@ -148,7 +155,7 @@ export function RoomGameWorkspace({
 									choosing.current = false;
 								}}
 							>
-								{games.map(({ id, icon: Icon }) => (
+								{availableGames.map(({ id, icon: Icon }) => (
 									<DropdownMenuItem
 										key={id}
 										onSelect={() => {

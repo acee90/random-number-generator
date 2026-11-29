@@ -1,3 +1,4 @@
+import { maxPinballCandidates } from "@/lib/pinball";
 import { type Connection, Server, type WSMessage } from "partyserver";
 import {
 	type ChatTrace,
@@ -35,6 +36,7 @@ import {
 	castRoomVote,
 	createRoomSnapshot,
 	finishRoomDraw,
+	finishPinballDraw,
 	getRoomArchiveDraws,
 	type LifecycleCommand,
 	prepareRoomDraw,
@@ -1213,11 +1215,28 @@ export class LunchRoomServer extends Server<RoomEnv> {
 			);
 			return;
 		}
+		const pinball = drawInput.viewMode === "pinball";
+		if (
+			pinball &&
+			(candidates.length > maxPinballCandidates ||
+				message.driveId ||
+				message.spinPower)
+		) {
+			this.sendError(
+				connection,
+				"INVALID_PINBALL_START",
+				"핀볼 경주는 후보 1~30개로 시작할 수 있어요.",
+				requestId,
+			);
+			return;
+		}
 		const before = structuredClone(this.room);
 		const prepared = this.room.drawEntropy;
-		const reserved = reserveRoomEntropy(prepared, requestedAt);
+		const reserved = pinball
+			? undefined
+			: reserveRoomEntropy(prepared, requestedAt);
 		// Consume these words in the same durable write as the start request.
-		if (prepared && (!reserved || !prepared.seeds.length))
+		if (!pinball && prepared && (!reserved || !prepared.seeds.length))
 			delete this.room.drawEntropy;
 		this.room.processedStarts = [
 			...this.room.processedStarts,
@@ -1267,6 +1286,61 @@ export class LunchRoomServer extends Server<RoomEnv> {
 		reserved: EntropyBatch | undefined,
 	) {
 		try {
+			if (drawInput.viewMode === "pinball") {
+				const { runPinball } = await import("./pinball.server");
+				const result = await runPinball(
+					requestId,
+					drawInput.candidates.length,
+					(frame) => {
+						if (
+							!this.room ||
+							this.room.pendingStartId !== requestId ||
+							this.room.snapshot.status !== "fetching"
+						)
+							throw Error("Race cancelled");
+						const payload = JSON.stringify(frame);
+						for (const peer of this.getConnections<SocketState>()) {
+							if (peer.state?.participant && !peer.state.closing) {
+								try {
+									peer.send(payload);
+								} catch {
+									/* Closed during broadcast. */
+								}
+							}
+						}
+					},
+				);
+				await this.exclusive(async () => {
+					if (
+						(await this.expireIfNeeded()) ||
+						!this.room ||
+						this.room.pendingStartId !== requestId
+					)
+						return;
+					const before = structuredClone(this.room);
+					finishPinballDraw(
+						this.room.snapshot,
+						drawInput,
+						requestId,
+						result.startedAt,
+						result.ranking,
+					);
+					this.room.pendingStartId = null;
+					this.appendSystemEvent(
+						"draw-finished",
+						`핀볼 우승: ${drawInput.candidates[result.ranking[0]].name}`,
+					);
+					try {
+						await this.save();
+					} catch (error) {
+						this.room = before;
+						throw error;
+					}
+					this.publish();
+					await this.scheduleAlarm();
+				});
+				return;
+			}
 			const result = await drawFromPreparedEntropy(
 				drawInput.candidates.length - 1,
 				reserved,

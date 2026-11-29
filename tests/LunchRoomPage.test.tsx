@@ -979,6 +979,7 @@ beforeEach(() => {
 	);
 	room = {
 		snapshot: snapshot(),
+		pinballFrames: { current: [] },
 		self: { id: "guest-client", isHost: false },
 		connection: "connected",
 		nickname: "참가자",

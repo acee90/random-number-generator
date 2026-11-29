@@ -1,0 +1,170 @@
+.pinball-stage {
+	--pinball-track: var(--paper);
+	--pinball-grid: var(--line);
+	--pinball-pin: var(--input);
+	--pinball-wall: var(--line);
+	--pinball-rotor: var(--ink);
+	--pinball-spring: var(--brand-gold);
+	--paper-ink: var(--ink);
+	--paper-muted: var(--muted);
+	--paper-edge: var(--line);
+	--paper-sheet: var(--card);
+	--paper-green: var(--ink);
+	container-type: inline-size;
+	position: relative;
+	display: grid;
+	gap: 12px;
+	min-width: 0;
+	padding: 16px;
+	background: var(--card);
+	border-radius: var(--panel-radius);
+	color: var(--ink);
+}
+.pinball-stage header,
+.pinball-heading {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-width: 0;
+}
+.pinball-stage header {
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+.pinball-heading > div {
+	min-width: 0;
+}
+.pinball-flag {
+	background: var(--brand-gold);
+	border-radius: var(--control-radius);
+	width: 40px;
+	height: 40px;
+	display: grid;
+	place-items: center;
+	flex: none;
+}
+.pinball-heading p {
+	font-size: 0.8125rem;
+	color: var(--muted);
+}
+.pinball-stage h2 {
+	font-size: 1.25rem;
+	font-weight: 750;
+	overflow-wrap: anywhere;
+	line-height: 1.2;
+}
+.pinball-count {
+	padding: 4px 8px;
+	background: var(--accent);
+	color: var(--accent-foreground);
+	border-radius: var(--control-radius);
+	font-weight: 650;
+	font-size: 0.8125rem;
+	font-variant-numeric: tabular-nums;
+}
+.pinball-body {
+	display: grid;
+	gap: 8px;
+	align-items: start;
+}
+.pinball-stage .course {
+	display: block;
+	width: 100%;
+	height: clamp(13rem, 48svh, 28rem);
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+.pinball-list {
+	min-width: 0;
+	padding: 8px;
+	background: var(--paper);
+	border-radius: var(--control-radius);
+}
+.pinball-list h3 {
+	margin: 0;
+	padding: 4px 8px 8px;
+	font-size: 0.875rem;
+	font-weight: 700;
+}
+.pinball-list ol {
+	display: grid;
+	gap: 2px;
+	overflow: auto;
+	scrollbar-width: thin;
+	max-height: 9rem;
+	scrollbar-gutter: stable;
+	overscroll-behavior: contain;
+}
+.pinball-list ol:focus-visible {
+	outline: 2px solid var(--ring);
+	outline-offset: 0;
+}
+.pinball-list li {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding: 4px 8px;
+	border-radius: 8px;
+	font-size: 0.875rem;
+	line-height: 1.2;
+}
+.pinball-list li[data-lead] {
+	background: var(--slot-highlight);
+	font-weight: 700;
+}
+.pinball-list li strong {
+	min-width: 2.1em;
+	font-variant-numeric: tabular-nums;
+}
+.pinball-list li span {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.pinball-list i {
+	flex: none;
+	display: grid;
+	place-items: center;
+	border-radius: 50%;
+	width: 24px;
+	height: 24px;
+	color: var(--ink);
+	font: inherit;
+	font-size: 0.8125rem;
+	font-style: normal;
+	font-weight: 750;
+}
+.pinball-list small {
+	margin-inline-start: auto;
+	color: var(--muted);
+	white-space: nowrap;
+}
+.pinball-start {
+	display: grid;
+	justify-items: center;
+	gap: 8px;
+}
+.pinball-stage .picnic-options {
+	position: relative;
+	inset: auto;
+	flex-wrap: wrap;
+}
+.pinball-body[data-result] .pinball-list ol {
+	max-height: 16rem;
+}
+@container (min-width: 27rem) {
+	.pinball-body:not([data-result]) {
+		grid-template-columns: minmax(0, 1.45fr) minmax(9rem, 1fr);
+	}
+	.pinball-body:not([data-result]) .pinball-list ol {
+		max-height: clamp(10rem, calc(48svh - 3rem), 25rem);
+	}
+}
+@media (max-width: 760px) {
+	.room-layout[data-chat-collapsed="false"] .pinball-stage .course {
+		height: clamp(11rem, 50cqb, 22rem);
+	}
+	.room-layout[data-chat-collapsed="false"] .pinball-list ol {
+		max-height: 8rem;
+	}
+}

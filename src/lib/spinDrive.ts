@@ -40,12 +40,17 @@ export interface SpinDrive {
 	slotSeams?: { row: number; offset: number }[];
 }
 
+function spinMode(mode: DrawView) {
+	if (mode === "pinball") throw new Error("Pinball has no spin drive");
+	return mode;
+}
+
 const legacyMotor = {
 	wheel: { maxSpeed: 3, acceleration: 1.05 },
 	"slot-v1": { maxSpeed: 26, acceleration: 10 },
 };
 
-const defaultTuning: Record<DrawView, SpinTuning> = {
+const defaultTuning: Record<Exclude<DrawView, "pinball">, SpinTuning> = {
 	wheel: { initialSpeed: 1.725, maxSpeed: 5, acceleration: 2, coastSeconds: 7 },
 	"slot-v1": {
 		initialSpeed: 13.5,
@@ -71,11 +76,11 @@ const tuningLimits = {
 } as const;
 
 export function getDefaultSpinTuning(mode: DrawView): SpinTuning {
-	return { ...defaultTuning[mode] };
+	return { ...defaultTuning[spinMode(mode)] };
 }
 
 export function getDefaultTapBoost(mode: DrawView) {
-	return defaultTuning[mode].initialSpeed;
+	return defaultTuning[spinMode(mode)].initialSpeed;
 }
 
 export function getRegripSpeed(
@@ -87,7 +92,7 @@ export function getRegripSpeed(
 }
 
 export function getSpinTuningLimits(mode: DrawView) {
-	return tuningLimits[mode];
+	return tuningLimits[spinMode(mode)];
 }
 
 export function isSpinTuning(
@@ -98,7 +103,7 @@ export function isSpinTuning(
 	if (!mode)
 		return isSpinTuning(value, "wheel") || isSpinTuning(value, "slot-v1");
 	const tuning = value as Partial<SpinTuning>;
-	const limits = tuningLimits[mode];
+	const limits = tuningLimits[spinMode(mode)];
 	return (Object.keys(limits) as (keyof SpinTuning)[]).every((key) => {
 		const n = tuning[key];
 		return (
@@ -269,7 +274,8 @@ export function sampleSpinDrive(drive: SpinDrive, at: number, mode: DrawView) {
 				drive.speed * left * (1 - 3 * t) + (6 * distance * t * left) / duration,
 		};
 	}
-	const { maxSpeed, acceleration } = drive.tuning ?? legacyMotor[mode];
+	const { maxSpeed, acceleration } =
+		drive.tuning ?? legacyMotor[spinMode(mode)];
 	const accelerating = Math.min(
 		seconds,
 		Math.max(0, (maxSpeed - drive.speed) / acceleration),
@@ -366,7 +372,8 @@ export function changeSpinDrive(
 	}
 
 	const coast =
-		tuning?.coastSeconds ?? 4.5 + (2.5 * speed) / legacyMotor[mode].maxSpeed;
+		tuning?.coastSeconds ??
+		4.5 + (2.5 * speed) / legacyMotor[spinMode(mode)].maxSpeed;
 	const travel = tuning
 		? Math.max(0, speed) * coast * preferredTravel
 		: (speed * coast) / 2;

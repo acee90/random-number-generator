@@ -34,7 +34,7 @@ export function roomDrawCopyText(
 		`추첨 ID: ${draw.id}`,
 		`후보 목록 버전: ${draw.listVersion}`,
 		`추첨 요청: ${draw.requestedAt === undefined ? "이전 기록에는 요청 시각이 없습니다" : new Date(draw.requestedAt).toISOString()}`,
-		`난수 결과 생성: ${new Date(draw.timestamp).toISOString()}`,
+		`${draw.pinballRanking ? "출발 위치 배정" : "난수 결과 생성"}: ${new Date(draw.timestamp).toISOString()}`,
 		`${drawViewLabels[readDrawView(draw.viewMode)]} 시작: ${new Date(draw.startedAt).toISOString()}`,
 		`공개 예정 시각: ${Number.isFinite(revealAt) ? new Date(revealAt).toISOString() : "회전 중"}`,
 		`난수 출처: ${getSourceDisplayName(draw.source)}`,
@@ -64,11 +64,20 @@ export function roomDrawCopyText(
 								)),
 				]),
 		"",
-		`후보와 확률 (${draw.probabilities ? "당시 기록된 확률" : "후보 수에 따른 균등 추첨 기준으로 계산"}):`,
-		...draw.candidates.map(
-			(place, index) =>
-				`${index + 1}. ${place.name} (${place.category}) — ${probabilityLabel(draw, index)}`,
-		),
+		...(draw.pinballRanking
+			? [
+					"골인 순위",
+					...draw.pinballRanking.map(
+						(i, k) => `${k + 1}위 · ${draw.candidates[i].name}`,
+					),
+				]
+			: [
+					`후보와 확률 (${draw.probabilities ? "당시 기록된 확률" : "후보 수에 따른 균등 추첨 기준으로 계산"}):`,
+					...draw.candidates.map(
+						(place, index) =>
+							`${index + 1}. ${place.name} (${place.category}) — ${probabilityLabel(draw, index)}`,
+					),
+				]),
 	].join("\n");
 }
 
@@ -81,7 +90,10 @@ export function RoomDrawRecordBody({
 }) {
 	const times = [
 		{ label: "추첨 요청", value: draw.requestedAt },
-		{ label: "난수 결과 생성", value: draw.timestamp },
+		{
+			label: draw.pinballRanking ? "출발 위치 배정" : "난수 결과 생성",
+			value: draw.timestamp,
+		},
 		{
 			label: `${drawViewLabels[readDrawView(draw.viewMode)]} 시작`,
 			value: draw.startedAt,
@@ -149,20 +161,36 @@ export function RoomDrawRecordBody({
 					)}
 				</>
 			)}
-			<h4>후보와 확률</h4>
-			<p className="room-probability-note">
-				{draw.probabilities
-					? "당시 기록된 후보별 확률입니다."
-					: "이전 기록은 후보 수에 따른 균등 추첨 기준으로 계산했습니다."}
-			</p>
-			<ol className="room-draw-candidates">
-				{draw.candidates.map((place, index) => (
-					<li key={place.id}>
-						<strong>{place.name}</strong>
-						<span>{probabilityLabel(draw, index)}</span>
-					</li>
-				))}
-			</ol>
+			{draw.pinballRanking ? (
+				<>
+					<h4>골인 순위</h4>
+					<ol className="room-draw-candidates">
+						{draw.pinballRanking.map((index, rank) => (
+							<li key={index}>
+								<strong>{draw.candidates[index].name}</strong>
+								<span>{rank + 1}위</span>
+							</li>
+						))}
+					</ol>
+				</>
+			) : (
+				<>
+					<h4>후보와 확률</h4>
+					<p className="room-probability-note">
+						{draw.probabilities
+							? "당시 기록된 후보별 확률입니다."
+							: "이전 기록은 후보 수에 따른 균등 추첨 기준으로 계산했습니다."}
+					</p>
+					<ol className="room-draw-candidates">
+						{draw.candidates.map((place, index) => (
+							<li key={place.id}>
+								<strong>{place.name}</strong>
+								<span>{probabilityLabel(draw, index)}</span>
+							</li>
+						))}
+					</ol>
+				</>
+			)}
 		</div>
 	);
 }

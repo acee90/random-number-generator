@@ -5,7 +5,7 @@ export function useDrawSound(
 	audible: boolean,
 	drawId: string | undefined,
 	phase: "spinning" | "result" | null,
-	gameMode: "wheel" | "slot-v1" = "wheel",
+	gameMode: import("@/lib/drawView").DrawView = "wheel",
 ) {
 	const [enabled, setEnabled] = useState(false);
 	const [supported, setSupported] = useState(false);
