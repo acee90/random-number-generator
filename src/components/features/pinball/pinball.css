@@ -1,10 +1,5 @@
 .pinball-stage {
-	--pinball-track: var(--paper);
-	--pinball-grid: var(--line);
 	--pinball-pin: var(--input);
-	--pinball-wall: var(--line);
-	--pinball-rotor: var(--ink);
-	--pinball-spring: var(--brand-gold);
 	--paper-ink: var(--ink);
 	--paper-muted: var(--muted);
 	--paper-edge: var(--line);

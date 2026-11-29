@@ -9,6 +9,7 @@ import { Flag } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { maxPinballCandidates, type PinballFrame } from "@/lib/pinball";
 import type { LunchPlace } from "@/lib/lunch";
+import { shuttles, shuttleX } from "@/lib/pinball/shuttles";
 import Course, { ballColor } from "./Course";
 import "./pinball.css";
 
@@ -54,6 +55,9 @@ export default function PinballStage({
 		let raf = 0,
 			painted = -1,
 			shown = -1;
+		const movingGates = Array.from(
+			board.current?.querySelector("[data-shuttles]")?.children ?? [],
+		);
 		function render() {
 			raf = requestAnimationFrame(render);
 			if (!frames || !positions.current || !board.current) return;
@@ -85,6 +89,12 @@ export default function PinballStage({
 					`translate(${lerp(x, b.positions[i][0]) / 1000} ${lerp(y, b.positions[i][1]) / 1000})`,
 				);
 			});
+			movingGates.forEach((gate, i) =>
+				gate.setAttribute(
+					"transform",
+					`translate(${shuttleX(shuttles[i], tick)} ${shuttles[i].y})`,
+				),
+			);
 			Array.from(rotors.current?.children ?? []).forEach((r, i) =>
 				r.firstElementChild?.setAttribute(
 					"transform",

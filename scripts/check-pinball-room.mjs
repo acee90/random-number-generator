@@ -3,6 +3,7 @@ import WebSocket from "ws";
 import { randomUUID, createHash } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
 import assert from "node:assert/strict";
+import { shuttles, shuttleX } from "../src/lib/pinball/shuttles.js";
 const origin = new URL(process.argv[2]).origin;
 const dir = new URL("../output/room-pinball/", import.meta.url);
 await mkdir(dir, { recursive: true });
@@ -40,7 +41,8 @@ const peers = [],
 const standingsByTick = new Map();
 function listener() {
 	const hash = createHash("sha256");
-	const acc = { count: 0, winnerDuringRace: false };
+	const final = Promise.withResolvers();
+	const acc = { count: 0, winnerDuringRace: false, final: final.promise };
 	traces.push(acc);
 	return (data) => {
 		const f = JSON.parse(data);
@@ -61,8 +63,10 @@ function listener() {
 				acc.winnerDuringRace = true;
 			if (f.finishes.length === 30) acc.digest = hash.digest("hex");
 		}
-		if (f.type === "snapshot" && f.snapshot.draw?.pinballRanking)
+		if (f.type === "snapshot" && f.snapshot.draw?.pinballRanking) {
 			acc.ranking = f.snapshot.draw.pinballRanking;
+			final.resolve();
+		}
 	};
 }
 async function joinPage(page, name) {
@@ -174,6 +178,17 @@ try {
 		{ timeout: 20000 },
 	);
 	for (const page of pages) {
+		const pose = await page.evaluate(() => ({
+			tick: Number(document.querySelector("[data-balls]").dataset.tick),
+			x: Array.from(
+				document.querySelector("[data-shuttles]").children,
+				(gate) => gate.transform.baseVal.getItem(0).matrix.e,
+			),
+		}));
+		assert.equal(pose.x.length, shuttles.length);
+		pose.x.forEach((x, i) =>
+			assert.ok(Math.abs(x - shuttleX(shuttles[i], pose.tick)) < 0.0001),
+		);
 		const width = page.viewportSize().width;
 		assert.ok(
 			await page.evaluate(
@@ -185,6 +200,14 @@ try {
 			path: new URL("race-" + width + ".png", dir).pathname,
 		});
 	}
+	await host.waitForFunction(
+		() => Number(document.querySelector(".course")?.viewBox.baseVal.y) > 30,
+		null,
+		{ timeout: 45000 },
+	);
+	await host
+		.locator(".pinball-body")
+		.screenshot({ path: new URL("kitchen-course.png", dir).pathname });
 	await Promise.all(
 		pages.map((p) =>
 			p
@@ -201,6 +224,13 @@ try {
 				.waitFor({ timeout: 150000 }),
 		),
 	);
+	// Other sockets may still be delivering the final messages after Chrome paints the result.
+	await Promise.race([
+		Promise.all(traces.map((t) => t.final)),
+		new Promise((_, reject) =>
+			setTimeout(() => reject(Error("Final snapshot missing")), 12000).unref(),
+		),
+	]);
 	const ranking = traces[0].ranking;
 	assert.equal(new Set(ranking).size, 30);
 	for (const t of traces) {

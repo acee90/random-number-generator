@@ -1,3 +1,4 @@
+import { shuttles, shuttleX, pastryOutline } from "./shuttles.js";
 import {
 	WIDTH,
 	HEIGHT,
@@ -11,6 +12,12 @@ import {
 	rails,
 	springs,
 	spinners,
+	breadOutline,
+	sandwiches,
+	chutes,
+	chuteSamples,
+	CHUTE_RADIUS,
+	bladeOutline,
 } from "./board.js";
 
 export function createWorld(b, count, random) {
@@ -39,9 +46,53 @@ export function createWorld(b, count, random) {
 		wall.SetAsBox(length, RAIL);
 		body(x, y, wall, b.b2_staticBody, angle);
 	}
+	function setOutline(points) {
+		const [vertices, free] = b.pointsToVec2Array(
+			points.map(([x, y]) => ({ x, y })),
+		);
+		wall.Set(vertices, points.length);
+		free();
+	}
+	for (const [x, y, scale, angle] of sandwiches) {
+		setOutline(breadOutline.map(([px, py]) => [px * scale, py * scale]));
+		body(x, y, wall, b.b2_staticBody, angle);
+	}
+	for (const curve of chutes) {
+		const points = chuteSamples(curve);
+		for (let i = 1; i < points.length; i++) {
+			const [x, y] = points[i - 1],
+				[nx, ny] = points[i];
+			const dx = nx - x,
+				dy = ny - y;
+			wall.SetAsBox(Math.hypot(dx, dy) / 2, CHUTE_RADIUS);
+			body(
+				(x + nx) / 2,
+				(y + ny) / 2,
+				wall,
+				b.b2_staticBody,
+				Math.atan2(dy, dx),
+			);
+		}
+		circle.set_m_radius(CHUTE_RADIUS);
+		for (const [x, y] of points) body(x, y, circle);
+	}
+	setOutline(pastryOutline);
+	const gates = shuttles.map((g) =>
+		body(shuttleX(g, 0), g.y, wall, b.b2_kinematicBody),
+	);
 	const rotors = spinners.map(([x, y, length, speed]) => {
-		wall.SetAsBox(length, RAIL);
-		const rotor = body(x, y, wall, b.b2_kinematicBody);
+		circle.set_m_radius(length * 0.21);
+		const rotor = body(x, y, circle, b.b2_kinematicBody);
+		for (let i = 0; i < 3; i++) {
+			const a = (i * 2 * Math.PI) / 3;
+			setOutline(
+				bladeOutline.map(([px, py]) => [
+					length * (px * Math.cos(a) - py * Math.sin(a)),
+					length * (px * Math.sin(a) + py * Math.cos(a)),
+				]),
+			);
+			rotor.CreateFixture(wall, 1).SetRestitution(0.36);
+		}
 		rotor.SetAngularVelocity(speed);
 		return rotor;
 	});
@@ -87,6 +138,13 @@ export function createWorld(b, count, random) {
 		},
 		advance() {
 			const previous = balls.map((ball) => ball.GetPosition().y);
+			gates.forEach((gate, i) => {
+				pos.Set(
+					(shuttleX(shuttles[i], tick + 1) - gate.GetPosition().x) * 60,
+					0,
+				);
+				gate.SetLinearVelocity(pos);
+			});
 			world.Step(1 / 60, 8, 3);
 			tick++;
 			const crossed = [],
