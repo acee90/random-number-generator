@@ -59,7 +59,6 @@ try {
 		await gamePicker.click();
 		await page.getByRole("menuitem", { name: "룰렛", exact: true }).click();
 	} else await page.getByRole("button", { name: "룰렛", exact: true }).click();
-	await page.getByRole("button", { name: "이 목록으로 계속" }).click();
 	const board = page.getByRole("region", { name: "게임 보드" });
 	const panel = page.getByRole("region", { name: "룰렛", exact: true });
 	const fallbackDraw = board.getByRole("button", { name: "룰렛 돌리기" });

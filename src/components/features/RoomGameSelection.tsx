@@ -6,9 +6,18 @@ import {
 	GalleryVertical,
 	List,
 	LoaderCircle,
-	X,
 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import {
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
 	DropdownMenu,
@@ -17,18 +26,43 @@ import {
 	DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { type DrawView, drawViewLabels } from "@/lib/drawView";
-import type { RoomCandidate } from "@/lib/lunchRoom";
 
 const games = [
 	{ id: "slot-v1", icon: GalleryVertical },
 	{ id: "wheel", icon: Disc3 },
 ] as const;
 
+export type GameSwitchPromptReason =
+	| "incompatible"
+	| "empty-candidates"
+	| "close-vote";
+
+function hangulFinalIndex(word: string) {
+	const last = word.trim().at(-1);
+	if (!last) return null;
+	const code = last.charCodeAt(0);
+	if (code < 0xac00 || code > 0xd7a3) return null;
+	return (code - 0xac00) % 28;
+}
+
+function withEuro(word: string) {
+	const jong = hangulFinalIndex(word);
+	if (jong === null) return `${word}(으)로`;
+	return jong === 0 || jong === 8 ? `${word}로` : `${word}으로`;
+}
+
+function withTopic(word: string) {
+	const jong = hangulFinalIndex(word);
+	if (jong === null) return `${word}은(는)`;
+	return jong === 0 ? `${word}는` : `${word}은`;
+}
+
 export function RoomGameWorkspace({
 	children,
 	chatCollapsed,
 	active,
-	target,
+	pendingTarget,
+	editingTarget,
 	isHost,
 	disabled,
 	onSelect,
@@ -36,7 +70,8 @@ export function RoomGameWorkspace({
 	children: ReactNode;
 	chatCollapsed?: boolean;
 	active: DrawView;
-	target?: DrawView;
+	pendingTarget?: DrawView;
+	editingTarget?: DrawView;
 	isHost: boolean;
 	disabled: boolean;
 	onSelect: (game: DrawView, trigger: HTMLButtonElement) => void;
@@ -45,33 +80,39 @@ export function RoomGameWorkspace({
 	const choosing = useRef(false);
 	return (
 		<div className="room-workspace">
-			<nav className="room-game-nav" aria-label="게임 목록">
-				<div className="room-game-rail">
-					<h2>게임 목록</h2>
-					{games.map(({ id, icon: Icon }) => (
-						<Button
-							key={id}
-							size="touch"
-							variant={id === active ? "secondary" : "ghost"}
-							aria-pressed={id === active}
-							disabled={!isHost || disabled}
-							onClick={(event) => {
-								if (id !== active) onSelect(id, event.currentTarget);
-							}}
-						>
-							<Icon aria-hidden="true" />
-							{drawViewLabels[id]}
-							{id === active ? (
-								<Check className="room-game-mark" aria-hidden="true" />
-							) : (
-								id === target && (
-									<ArrowRight className="room-game-mark" aria-hidden="true" />
-								)
-							)}
-						</Button>
-					))}
-				</div>
-				{isHost && (
+			{isHost && (
+				<nav className="room-game-nav" aria-label="게임 목록">
+					<div className="room-game-rail">
+						<h2>게임 목록</h2>
+						{games.map(({ id, icon: Icon }) => (
+							<Button
+								key={id}
+								size="touch"
+								variant={id === active ? "secondary" : "ghost"}
+								aria-pressed={id === active}
+								aria-busy={id === pendingTarget || undefined}
+								disabled={disabled}
+								onClick={(event) => {
+									if (id !== active) onSelect(id, event.currentTarget);
+								}}
+							>
+								<Icon aria-hidden="true" />
+								{drawViewLabels[id]}
+								{id === pendingTarget ? (
+									<LoaderCircle
+										className="room-game-mark motion-safe:animate-spin"
+										aria-hidden="true"
+									/>
+								) : id === active ? (
+									<Check className="room-game-mark" aria-hidden="true" />
+								) : (
+									id === editingTarget && (
+										<ArrowRight className="room-game-mark" aria-hidden="true" />
+									)
+								)}
+							</Button>
+						))}
+					</div>
 					<div className="room-game-picker">
 						<DropdownMenu>
 							<DropdownMenuTrigger asChild>
@@ -79,11 +120,24 @@ export function RoomGameWorkspace({
 									ref={mobileTrigger}
 									variant="outline"
 									size="touch"
+									aria-busy={Boolean(pendingTarget) || undefined}
 									disabled={disabled}
 								>
-									<List aria-hidden="true" />
-									게임 변경
-									<ChevronDown aria-hidden="true" />
+									{pendingTarget ? (
+										<>
+											<LoaderCircle
+												className="motion-safe:animate-spin"
+												aria-hidden="true"
+											/>
+											변경 중…
+										</>
+									) : (
+										<>
+											<List aria-hidden="true" />
+											게임 변경
+											<ChevronDown aria-hidden="true" />
+										</>
+									)}
 								</Button>
 							</DropdownMenuTrigger>
 							<DropdownMenuContent
@@ -117,8 +171,8 @@ export function RoomGameWorkspace({
 							</DropdownMenuContent>
 						</DropdownMenu>
 					</div>
-				)}
-			</nav>
+				</nav>
+			)}
 			<div className="room-layout" data-chat-collapsed={chatCollapsed}>
 				{children}
 			</div>
@@ -126,110 +180,91 @@ export function RoomGameWorkspace({
 	);
 }
 
-export function RoomGameConfirmation({
+export function RoomGameSwitchDialog({
 	active,
 	target,
-	candidates,
-	eligibleCount,
-	hasResult,
-	solo = false,
+	reason,
+	voteCount,
+	closingVote,
 	disabled,
-	pending,
-	onKeep,
-	onEdit,
-	onCancel,
+	returnFocusRef,
+	onConfirm,
+	onClose,
 }: {
 	active: DrawView;
-	target: DrawView;
-	candidates: RoomCandidate[];
-	eligibleCount: number;
-	hasResult: boolean;
-	solo?: boolean;
+	target: DrawView | null;
+	reason: GameSwitchPromptReason | null;
+	voteCount: number;
+	closingVote: boolean;
 	disabled: boolean;
-	pending: boolean;
-	onKeep: () => void;
-	onEdit: () => void;
-	onCancel: () => void;
+	returnFocusRef: RefObject<HTMLButtonElement | null>;
+	onConfirm: () => void;
+	onClose: () => void;
 }) {
-	const id = useId();
-	const keep = useRef<HTMLButtonElement>(null);
+	const open = Boolean(target && reason);
+	const confirmedRef = useRef(false);
 	useEffect(() => {
-		keep.current?.focus();
-	}, []);
-	return (
-		<section
-			className="room-game-confirm"
-			aria-labelledby={id}
-			onKeyDown={(event) => {
-				if (event.key === "Escape" && !pending) {
-					event.preventDefault();
-					onCancel();
+		if (open) confirmedRef.current = false;
+	}, [open]);
+
+	const activeLabel = drawViewLabels[active];
+	const targetLabel = target ? drawViewLabels[target] : "";
+	const voteClause =
+		voteCount > 0
+			? `현재 ${voteCount}명이 참여한 결과 투표가 마감되고, 이번 결과는 지난 기록에 보관됩니다.`
+			: "진행 중인 결과 투표가 마감되고, 이번 결과는 지난 기록에 보관됩니다.";
+
+	const copy =
+		reason === "incompatible"
+			? {
+					title: `${withTopic(targetLabel)} 후보 목록을 새로 준비해야 해요`,
+					description: `${activeLabel}의 후보 목록을 자동으로 이어받을 수 없어요. 새 목록을 준비한 뒤 ${withEuro(targetLabel)} 바꿀 수 있어요.${closingVote ? ` 적용하면 ${voteClause}` : ""}`,
+					confirmLabel: "목록 준비하기",
 				}
+			: reason === "empty-candidates"
+				? {
+						title: `${targetLabel}에 쓸 후보가 없어요`,
+						description: `현재 방에 후보가 없어 자동으로 이어받을 수 없어요. 후보를 준비한 뒤 ${withEuro(targetLabel)} 바꿀 수 있어요.`,
+						confirmLabel: "후보 준비하기",
+					}
+				: {
+						title: `투표를 마감하고 ${withEuro(targetLabel)} 바꿀까요?`,
+						description: `${voteClause} 현재 후보 목록은 그대로 이어서 사용해요.`,
+						confirmLabel: "투표 마감 후 변경",
+					};
+
+	return (
+		<AlertDialog
+			open={open}
+			onOpenChange={(nextOpen) => {
+				if (!nextOpen) onClose();
 			}}
 		>
-			<div className="room-game-confirm-inner">
-				<div className="room-game-confirm-header">
-					<p className="room-game-route">
-						{drawViewLabels[active]} <ArrowRight aria-hidden="true" />{" "}
-						{drawViewLabels[target]}
-					</p>
-					<Button
-						size="touch"
-						variant="ghost"
-						disabled={pending}
-						aria-label="게임 변경 취소"
-						onClick={onCancel}
-					>
-						<X aria-hidden="true" />
-					</Button>
-				</div>
-				<h2 id={id}>{drawViewLabels[target]}에서도 이 목록을 쓸까요?</h2>
-				<div className="room-game-pool">
-					<strong>현재 후보 {candidates.length}개</strong>
-					<span>
-						{candidates
-							.slice(0, 3)
-							.map(({ name }) => name)
-							.join(" · ")}
-						{candidates.length > 3 && ` 외 ${candidates.length - 3}개`}
-					</span>
-					{eligibleCount !== candidates.length && (
-						<span>이번 추첨에 포함된 후보 {eligibleCount}개</span>
-					)}
-				</div>
-				{hasResult && (
-					<p className="room-game-result-notice">
-						{solo
-							? "게임을 바꾸면 이번 결과는 지난 기록에 보관돼요."
-							: "게임을 바꾸면 이번 투표가 마감되고 결과는 지난 기록에 보관돼요."}
-					</p>
-				)}
-				<div className="room-game-actions">
-					<Button
-						size="touch"
-						ref={keep}
+			<AlertDialogContent
+				onCloseAutoFocus={(event) => {
+					event.preventDefault();
+					if (!confirmedRef.current) {
+						returnFocusRef.current?.focus({ preventScroll: true });
+					}
+				}}
+			>
+				<AlertDialogHeader>
+					<AlertDialogTitle>{copy.title}</AlertDialogTitle>
+					<AlertDialogDescription>{copy.description}</AlertDialogDescription>
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					<AlertDialogCancel>돌아가기</AlertDialogCancel>
+					<AlertDialogAction
 						disabled={disabled}
-						aria-busy={pending || undefined}
-						onClick={onKeep}
+						onClick={() => {
+							confirmedRef.current = true;
+							onConfirm();
+						}}
 					>
-						{pending && (
-							<LoaderCircle
-								aria-hidden="true"
-								className="motion-safe:animate-spin"
-							/>
-						)}
-						{pending ? "전환 중…" : "이 목록으로 계속"}
-					</Button>
-					<Button
-						size="touch"
-						variant="outline"
-						disabled={disabled}
-						onClick={onEdit}
-					>
-						목록 바꾸기
-					</Button>
-				</div>
-			</div>
-		</section>
+						{copy.confirmLabel}
+					</AlertDialogAction>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
 	);
 }
