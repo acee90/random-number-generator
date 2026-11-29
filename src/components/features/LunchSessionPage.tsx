@@ -735,6 +735,7 @@ export default function LunchSessionPage({
 													changeDrive(false);
 												}}
 												clockOffset={room.clockOffset}
+												showVoting={!solo}
 												draw={showResult ? displayedDraw : null}
 												wheel={{
 													candidates: places,
@@ -840,6 +841,7 @@ export default function LunchSessionPage({
 			{selectedDraw && !closed && (
 				<RoomDrawDialog
 					draw={selectedDraw.draw}
+					solo={solo}
 					votingWasOpen={selectedDraw.votingWasOpen}
 					columnRef={primaryColumnRef}
 					returnFocusRef={selectedDrawTriggerRef}

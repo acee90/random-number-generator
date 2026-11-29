@@ -989,22 +989,24 @@ export default function RoomLifecyclePanel({
 										>
 											점심 메뉴
 										</Button>
-										<Button
-											variant="outline"
-											size="touch"
-											disabled={!editable || !memberCandidates.length}
-											onClick={() =>
-												importList({
-													sourceId: "room-members",
-													name: "방 멤버",
-													candidates: memberCandidates,
-												})
-											}
-										>
-											방 멤버 {memberCandidates.length}명
-										</Button>
+										{!solo && (
+											<Button
+												variant="outline"
+												size="touch"
+												disabled={!editable || !memberCandidates.length}
+												onClick={() =>
+													importList({
+														sourceId: "room-members",
+														name: "방 멤버",
+														candidates: memberCandidates,
+													})
+												}
+											>
+												방 멤버 {memberCandidates.length}명
+											</Button>
+										)}
 									</>
-								) : (
+								) : !solo ? (
 									<label
 										className="room-intake-switch"
 										htmlFor={`${id}-intake-enabled`}
@@ -1024,7 +1026,7 @@ export default function RoomLifecyclePanel({
 										/>
 										<span>후보 추천받기</span>
 									</label>
-								)}
+								) : null}
 							</div>
 						</RoomCandidateEditor>
 					) : (
@@ -1222,7 +1224,7 @@ export default function RoomLifecyclePanel({
 				</DialogContent>
 			</Dialog>
 			<CandidateListLoadDialog
-				roomMembers={memberCandidates}
+				roomMembers={solo ? undefined : memberCandidates}
 				open={loadOpen}
 				onOpenChange={setLoadOpen}
 				onSelect={selectList}
