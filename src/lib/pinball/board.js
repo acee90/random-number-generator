@@ -5,6 +5,21 @@ export const WIDTH = 16,
 	VIEW = 23,
 	BALL = 0.4,
 	PIN = 0.32;
+const startColumns = 10;
+const startRowGap = 1.3;
+
+// Extend the tray upstream once three rows fill the space above the first rice ball.
+export function startTop(count) {
+	return -Math.max(0, Math.ceil(count / startColumns) - 3) * startRowGap;
+}
+
+export function startPosition(slot, count) {
+	const columns = Math.min(count, startColumns);
+	return [
+		(WIDTH - (columns - 1) * 1.5) / 2 + (slot % startColumns) * 1.5,
+		startTop(count) + 1 + Math.floor(slot / startColumns) * startRowGap,
+	];
+}
 // Organic diagonal & chevron pin clusters keeping >= 1.0m clearance from moving hazards.
 export const pins = [
 	[3.2, 9.6],

@@ -200,10 +200,10 @@ describe("PinballStage", () => {
 		}
 	});
 
-	it("게스트에게 대기 안내와 30개 초과 안내를 표시하고 조기 확정 결과의 골인 인원을 구분한다", () => {
+	it("게스트에게 대기 안내와 100개 초과 안내를 표시하고 조기 확정 결과의 골인 인원을 구분한다", () => {
 		const { rerender } = render(
 			<PinballStage
-				candidates={makeCandidates(31)}
+				candidates={makeCandidates(101)}
 				running={false}
 				canStart={false}
 				host={false}
@@ -214,7 +214,7 @@ describe("PinballStage", () => {
 				actions={null}
 			/>,
 		);
-		expect(screen.getByText(/후보가 30개를 넘어/)).toBeTruthy();
+		expect(screen.getByText(/후보가 100개를 넘어/)).toBeTruthy();
 
 		rerender(
 			<PinballStage
@@ -236,5 +236,8 @@ describe("PinballStage", () => {
 		expect(within(list).getAllByText("골인")).toHaveLength(1);
 		expect(within(list).getAllByText("리타이어")).toHaveLength(2);
 		expect(list.querySelectorAll("li[data-retired]")).toHaveLength(2);
+		expect(
+			within(list).getByText("3위").closest("li")?.hasAttribute("data-retired"),
+		).toBe(true);
 	});
 });

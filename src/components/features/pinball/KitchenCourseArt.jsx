@@ -14,12 +14,12 @@ const toasted = "#cf854a";
 const nori = "#3e5647";
 const leaf = "#81a16a";
 
-export function BentoTray() {
+export function BentoTray({ top }) {
 	return (
 		<>
 			<defs>
 				<clipPath id="pinball-lane">
-					<rect width={WIDTH} height={HEIGHT} />
+					<rect width={WIDTH} y={top} height={HEIGHT - top} />
 				</clipPath>
 				<pattern
 					id="tray-cloth"
@@ -59,27 +59,33 @@ export function BentoTray() {
 					/>
 				</pattern>
 			</defs>
-			<rect x="-24" width="64" height={HEIGHT} fill="url(#tray-cloth)" />
-			<rect width={WIDTH} height={HEIGHT} fill="#fff2da" />
+			<rect
+				x="-24"
+				width="64"
+				y={top}
+				height={HEIGHT - top}
+				fill="url(#tray-cloth)"
+			/>
+			<rect width={WIDTH} y={top} height={HEIGHT - top} fill="#fff2da" />
 			<rect
 				x=".32"
-				y=".17"
+				y={top + 0.17}
 				width={WIDTH - 0.64}
-				height={HEIGHT - 0.34}
+				height={HEIGHT - top - 0.34}
 				rx=".75"
 				fill="#fcf5e7"
 			/>
 			<rect
 				x=".32"
-				y=".17"
+				y={top + 0.17}
 				width={WIDTH - 0.64}
-				height={HEIGHT - 0.34}
+				height={HEIGHT - top - 0.34}
 				rx=".75"
 				fill="url(#tray-linen)"
 			/>
 			<rect
 				x=".28"
-				y=".13"
+				y={top + 0.13}
 				width={WIDTH - 0.56}
 				height=".42"
 				fill="url(#tray-finish)"
@@ -94,11 +100,17 @@ export function BentoTray() {
 		</>
 	);
 }
-export function TrayRim() {
+export function TrayRim({ top }) {
 	return [0, WIDTH - 0.22].map((x) => (
 		<g key={x}>
-			<rect x={x} width=".22" height={HEIGHT} fill="#d48e56" />
-			<rect x={x + 0.05} width=".078" height={HEIGHT} fill="#f4c78c" />
+			<rect x={x} width=".22" y={top} height={HEIGHT - top} fill="#d48e56" />
+			<rect
+				x={x + 0.05}
+				width=".078"
+				y={top}
+				height={HEIGHT - top}
+				fill="#f4c78c"
+			/>
 		</g>
 	));
 }

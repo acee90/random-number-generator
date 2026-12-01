@@ -1,10 +1,12 @@
 import { ChevronDown, ListOrdered, LoaderCircle, Trophy } from "lucide-react";
 import {
+	memo,
 	type ReactNode,
 	type RefObject,
 	useEffect,
 	useId,
 	useLayoutEffect,
+	useMemo,
 	useRef,
 	useState,
 } from "react";
@@ -20,12 +22,15 @@ import {
 	GOAL,
 	HEIGHT,
 	SPRING_RECHARGE,
+	startTop,
 	VIEW,
 	WIDTH,
 } from "@/lib/pinball/board";
 import { shuttles, shuttleX } from "@/lib/pinball/shuttles";
-import Course, { ballColor } from "./Course";
+import PinballCourse, { ballColor } from "./Course";
 import "./pinball.css";
+
+const Course = memo(PinballCourse);
 
 type Props = {
 	candidates: readonly LunchPlace[];
@@ -78,6 +83,8 @@ export default function PinballStage({
 	const rankingId = useId();
 	const rankingToggle = useRef<HTMLButtonElement>(null);
 	const showCourse = !ranking && !(reduced && running);
+	const courseCount = Math.min(candidates.length, maxPinballCandidates);
+	const top = startTop(courseCount);
 	const viewport = useRef({ width: WIDTH, height: VIEW });
 	useLayoutEffect(() => {
 		const svg = board.current;
@@ -94,7 +101,7 @@ export default function PinballStage({
 			viewport.current = { width: worldWidth, height: worldHeight };
 			svg.setAttribute(
 				"viewBox",
-				`${(WIDTH - worldWidth) / 2} ${svg.viewBox.baseVal.y} ${worldWidth} ${worldHeight}`,
+				`${(WIDTH - worldWidth) / 2} ${running ? svg.viewBox.baseVal.y : top} ${worldWidth} ${worldHeight}`,
 			);
 		}
 		resize();
@@ -102,7 +109,7 @@ export default function PinballStage({
 		const observer = new ResizeObserver(resize);
 		observer.observe(svg);
 		return () => observer.disconnect();
-	}, [showCourse, running]);
+	}, [showCourse, running, top]);
 	const [live, setLive] = useState<PinballFrame>();
 	const [retireCountdown, setRetireCountdown] = useState<number | null>(null);
 	useEffect(() => {
@@ -158,8 +165,9 @@ export default function PinballStage({
 			const lerp = (v: number, w: number) => v + (w - v) * fraction;
 			const { width, height } = viewport.current;
 			const camera =
-				((lerp(a.camera, b.camera) / 1000) * (HEIGHT - height)) /
-				(HEIGHT - VIEW);
+				top +
+				((lerp(a.camera, b.camera) / 1000 - top) * (HEIGHT - top - height)) /
+					(HEIGHT - top - VIEW);
 			board.current.setAttribute(
 				"viewBox",
 				`${(WIDTH - width) / 2} ${camera} ${width} ${height}`,
@@ -219,7 +227,7 @@ export default function PinballStage({
 		}
 		render();
 		return () => cancelAnimationFrame(raf);
-	}, [running, frames, candidates.length, reduced]);
+	}, [running, frames, candidates.length, reduced, top]);
 	const racingStandings =
 		running && live && live.tick > 0 ? live.standings : undefined;
 	const order = ranking ?? racingStandings ?? candidates.map((_, i) => i);
@@ -251,7 +259,14 @@ export default function PinballStage({
 			live.finishes.length > 0 &&
 			live.finishes.length < candidates.length,
 	);
-	const displayNumbers = candidates.map((_, i) => numbers?.[i] ?? i + 1);
+	const displayNumbers = useMemo(
+		() =>
+			Array.from(
+				{ length: candidates.length },
+				(_, i) => numbers?.[i] ?? i + 1,
+			),
+		[candidates.length, numbers],
+	);
 	const finishSummary = retiredCount
 		? `${finished} 골인 · ${retiredCount} 리타이어`
 		: `${finished} / ${candidates.length} 골인`;
@@ -293,8 +308,8 @@ export default function PinballStage({
 					<Course
 						key={running ? "live" : "ready"}
 						{...{ board, rotors, bumpers, positions }}
-						count={Math.min(candidates.length, maxPinballCandidates)}
-						labels={displayNumbers.slice(0, maxPinballCandidates)}
+						count={courseCount}
+						labels={displayNumbers}
 					/>
 				)}
 				{!showCourse && winnerBar}
@@ -395,17 +410,7 @@ export default function PinballStage({
 										data-lead={(hasPlaces && rank === 0) || undefined}
 										data-retired={retired || undefined}
 									>
-										{hasPlaces &&
-											(retired ? (
-												<strong
-													className="pinball-retired-rank"
-													aria-hidden="true"
-												>
-													—
-												</strong>
-											) : (
-												<strong>{rank + 1}위</strong>
-											))}
+										{hasPlaces && <strong>{rank + 1}위</strong>}
 										<i style={{ backgroundColor: ballColor(badgeNumber) }}>
 											{badgeNumber}
 										</i>
@@ -456,8 +461,8 @@ export default function PinballStage({
 					{overLimit && (
 						<output className="pinball-note">
 							{host
-								? "후보를 30개 이하로 줄이면 경주를 시작할 수 있어요."
-								: "후보가 30개를 넘어 방장이 후보를 줄이면 경주를 시작할 수 있어요."}
+								? `후보를 ${maxPinballCandidates}개 이하로 줄이면 경주를 시작할 수 있어요.`
+								: `후보가 ${maxPinballCandidates}개를 넘어 방장이 후보를 줄이면 경주를 시작할 수 있어요.`}
 						</output>
 					)}
 					{host ? (

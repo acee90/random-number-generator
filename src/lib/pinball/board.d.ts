@@ -1,3 +1,5 @@
+export function startTop(count: number): number;
+export function startPosition(slot: number, count: number): [number, number];
 export const WIDTH: number;
 export const HEIGHT: number;
 export const GOAL: number;

@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { expect, it } from "vitest";
+import { BALL, breadOutline, sandwiches, WIDTH } from "@/lib/pinball/board.js";
 import { createWorld } from "@/lib/pinball/world.js";
 
 it("lets the entire pack clear the right-hand pasta chute and reuses the engine cleanly", async () => {
@@ -34,4 +35,35 @@ it("lets the entire pack clear the right-hand pasta chute and reuses the engine 
 		second.destroy();
 	}
 	expect(engine.HEAPU8.byteLength).toBe(initialHeap);
+});
+
+it("starts all 100 marbles inside the lane, clear of each other and the first obstacle", async () => {
+	const require = createRequire(import.meta.url);
+	const engine = await require("box2d-wasm/dist/umd/Box2D.js")({
+		wasmBinary: readFileSync(require.resolve("box2d-wasm/dist/umd/Box2D.wasm")),
+	});
+	const world = createWorld(engine, 100, Math.random);
+	try {
+		const frame = world.frame();
+		const [, centerY, scale, angle] = sandwiches[0];
+		const obstacleTop = Math.min(
+			...breadOutline.map(
+				([x, y]) =>
+					centerY + scale * (x * Math.sin(angle) + y * Math.cos(angle)),
+			),
+		);
+		const centers = frame.positions.map(([x, y]) => [x / 1000, y / 1000]);
+		expect(centers).toHaveLength(100);
+		for (const [i, [x, y]] of centers.entries()) {
+			expect(x - BALL).toBeGreaterThan(0);
+			expect(x + BALL).toBeLessThan(WIDTH);
+			expect(y - BALL).toBeGreaterThan(frame.camera / 1000);
+			expect(y + BALL).toBeLessThan(obstacleTop);
+			for (const [otherX, otherY] of centers.slice(i + 1)) {
+				expect(Math.hypot(x - otherX, y - otherY)).toBeGreaterThan(2 * BALL);
+			}
+		}
+	} finally {
+		world.destroy();
+	}
 });

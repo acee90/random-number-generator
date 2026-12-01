@@ -9,6 +9,8 @@ import {
 	sandwiches,
 	spinners,
 	springs,
+	startPosition,
+	startTop,
 	VIEW,
 	WIDTH,
 	wedges,
@@ -38,6 +40,7 @@ export default function Course({
 	count = 30,
 	labels,
 }) {
+	const top = startTop(count);
 	const balls = Array.from({ length: count }, (_, i) => ({
 		slot: i,
 		label: labels?.[i] ?? i + 1,
@@ -46,12 +49,12 @@ export default function Course({
 		<svg
 			className="course"
 			ref={board}
-			viewBox={`0 0 ${WIDTH} ${VIEW}`}
+			viewBox={`0 ${top} ${WIDTH} ${VIEW}`}
 			preserveAspectRatio="xMidYMid meet"
 			aria-label="주먹밥 갈림길, 만두 게이트, 바질 회전 날개와 달걀 범퍼가 있는 도시락 핀볼 코스"
 			role="img"
 		>
-			<BentoTray />
+			<BentoTray top={top} />
 			<g clipPath="url(#pinball-lane)">
 				{wedges.map((piece) => (
 					<Strawberry key={`${piece[0]}-${piece[1]}`} piece={piece} />
@@ -114,12 +117,12 @@ export default function Course({
 					))}
 				</g>
 			</g>
-			<TrayRim />
+			<TrayRim top={top} />
 			<g ref={positions} data-balls="">
 				{balls.map(({ slot, label }) => (
 					<g
 						key={`ball-${slot}`}
-						transform={`translate(${(WIDTH - (Math.min(count, 10) - 1) * 1.5) / 2 + (slot % 10) * 1.5} ${1 + Math.floor(slot / 10) * 1.3})`}
+						transform={`translate(${startPosition(slot, count).join(" ")})`}
 					>
 						<circle
 							r={BALL}

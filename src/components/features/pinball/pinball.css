@@ -145,16 +145,13 @@
 	filter: grayscale(0.45);
 	opacity: 0.72;
 }
-.pinball-retired-rank {
-	color: var(--muted);
-	text-align: center;
-}
 .pinball-list small.pinball-retired-label {
 	color: var(--destructive);
 	font-weight: 650;
 }
 .pinball-list li strong {
-	min-width: 2.1em;
+	min-width: 2.8em;
+	flex-shrink: 0;
 	font-variant-numeric: tabular-nums;
 }
 .pinball-list li span {
