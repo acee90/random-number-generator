@@ -1232,7 +1232,7 @@ export class LunchRoomServer extends Server<RoomEnv> {
 			this.sendError(
 				connection,
 				"INVALID_PINBALL_START",
-				"핀볼 경주는 후보 1~30개로 시작할 수 있어요.",
+				`핀볼 경주는 후보 1~${maxPinballCandidates}개로 시작할 수 있어요.`,
 				requestId,
 			);
 			return;

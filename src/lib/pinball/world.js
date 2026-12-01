@@ -19,6 +19,8 @@ import {
 	sandwiches,
 	spinners,
 	springs,
+	startTop,
+	startPosition,
 	VIEW,
 	WIDTH,
 	wedges,
@@ -118,18 +120,11 @@ export function createWorld(b, count, random) {
 		const j = Math.floor(random() * (i + 1));
 		[slots[i], slots[j]] = [slots[j], slots[i]];
 	}
-	const balls = slots.map((slot) =>
-		body(
-			(WIDTH - (Math.min(count, 10) - 1) * 1.5) / 2 +
-				(slot % 10) * 1.5 +
-				random() * 0.25,
-			1 + Math.floor(slot / 10) * 1.3,
-			circle,
-			b.b2_dynamicBody,
-			0,
-			0.44,
-		),
-	);
+	const top = startTop(count);
+	const balls = slots.map((slot) => {
+		const [x, y] = startPosition(slot, count);
+		return body(x + random() * 0.25, y, circle, b.b2_dynamicBody, 0, 0.44);
+	});
 	b.destroy(def);
 	b.destroy(circle);
 	b.destroy(wall);
@@ -140,7 +135,7 @@ export function createWorld(b, count, random) {
 			return [Math.round(p.x * 1000), Math.round(p.y * 1000)];
 		});
 	let tick = 0,
-		camera = 0;
+		camera = top;
 	const finishes = [],
 		finished = new Set(),
 		springHits = balls.map(() => springs.map(() => 0));
@@ -222,8 +217,8 @@ export function createWorld(b, count, random) {
 			}
 			// Keep following the front of the remaining pack toward the finish line.
 			const focus = activeY.length ? Math.max(...activeY) : GOAL;
-			const top = Math.max(0, Math.min(HEIGHT - VIEW, focus - VIEW * 0.4));
-			camera += Math.max(-0.48, Math.min(0.48, (top - camera) * 0.065));
+			const target = Math.max(top, Math.min(HEIGHT - VIEW, focus - VIEW * 0.4));
+			camera += Math.max(-0.48, Math.min(0.48, (target - camera) * 0.065));
 			return finishes.length === balls.length;
 		},
 		destroy() {

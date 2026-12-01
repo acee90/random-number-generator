@@ -1,4 +1,4 @@
-export const maxPinballCandidates = 30;
+export const maxPinballCandidates = 100;
 export const pinballRetireSeconds = 5;
 export const pinballRetireTicks = pinballRetireSeconds * 60;
 

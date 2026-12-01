@@ -7,7 +7,7 @@ import { shuttles, shuttleX } from "../src/lib/pinball/shuttles.js";
 const origin = new URL(process.argv[2]).origin;
 const dir = new URL("../output/room-pinball/", import.meta.url);
 await mkdir(dir, { recursive: true });
-const candidates = Array.from({ length: 30 }, (_, i) => ({
+const candidates = Array.from({ length: 100 }, (_, i) => ({
 	id: "menu-" + i,
 	name:
 		["김밥", "우동", "샐러드", "비빔밥", "칼국수", "떡볶이"][i % 6] +
@@ -68,7 +68,7 @@ function listener() {
 				assert.deepEqual(f.standings, [...finished, ...racing]);
 				standingsByTick.set(f.tick, f.standings);
 			}
-			if (f.finishes.length > 0 && f.finishes.length < 30)
+			if (f.finishes.length > 0 && f.finishes.length < candidates.length)
 				acc.winnerDuringRace = true;
 		}
 		if (
@@ -169,6 +169,20 @@ try {
 		await page.evaluate(() => {
 			const board = document.querySelector(".pinball-stage");
 			window.observedStandings = [];
+			window.paintIntervals = [];
+			let previousPaint;
+			new MutationObserver((mutations) => {
+				if (!mutations.some(({ target }) => Number(target.dataset.tick) > 0))
+					return;
+				const now = performance.now();
+				if (previousPaint !== undefined)
+					window.paintIntervals.push(now - previousPaint);
+				previousPaint = now;
+			}).observe(board, {
+				subtree: true,
+				attributes: true,
+				attributeFilter: ["data-tick"],
+			});
 			new MutationObserver(() => {
 				const list = board.querySelector("ol[data-standings-tick]");
 				if (list)
@@ -210,7 +224,7 @@ try {
 		await toggle.focus();
 		await toggle.press("Enter");
 		await list.waitFor();
-		assert.equal(await list.getByRole("listitem").count(), 30);
+		assert.equal(await list.getByRole("listitem").count(), candidates.length);
 		assert.ok(
 			await list.evaluate((ol) => {
 				const course = ol.closest(".pinball-body").querySelector(".course");
@@ -273,8 +287,11 @@ try {
 	]);
 	const ranking = traces[0].ranking;
 	const finishedCount = traces[0].finishedCount;
-	assert.equal(new Set(ranking).size, 30);
-	assert.ok(finishedCount >= 1 && finishedCount <= 30);
+	assert.deepEqual(
+		[...ranking].sort((a, b) => a - b),
+		candidates.map((_, i) => i),
+	);
+	assert.ok(finishedCount >= 1 && finishedCount <= candidates.length);
 	assert.ok(traces[0].firstFinishTick !== null);
 	assert.ok(traces[0].lastTick <= traces[0].firstFinishTick + 300);
 	for (const t of traces) {
@@ -292,17 +309,36 @@ try {
 	}
 	for (const p of pages) {
 		assert.deepEqual(
+			await p.locator(".pinball-list li strong").allTextContents(),
+			ranking.map((_, i) => `${i + 1}위`),
+		);
+		assert.deepEqual(
 			await p.locator(".pinball-list li span").allTextContents(),
 			ranking.map((i) => candidates[i].name),
 		);
 		assert.equal(
 			await p.locator(".pinball-list li[data-retired]").count(),
-			30 - finishedCount,
+			candidates.length - finishedCount,
 		);
 	}
 	await host.screenshot({ path: new URL("result-1280.png", dir).pathname });
 	await pages[1].screenshot({ path: new URL("result-597.png", dir).pathname });
 	await pages[2].screenshot({ path: new URL("result-320.png", dir).pathname });
+	const paint = await Promise.all(
+		pages.map((page) =>
+			page.evaluate(() => {
+				const intervals = window.paintIntervals.sort((a, b) => a - b);
+				if (!intervals.length) throw Error("Missing board movement samples");
+				return {
+					width: innerWidth,
+					samples: intervals.length,
+					p95Ms: intervals[Math.floor(intervals.length * 0.95)],
+					maxMs: intervals.at(-1),
+					over100Ms: intervals.filter((ms) => ms > 100).length,
+				};
+			}),
+		),
+	);
 	await joinPage(pages[1], "관전자1");
 	await pages[1].locator(".pinball-list li").first().waitFor();
 	assert.deepEqual(
@@ -316,13 +352,15 @@ try {
 	await selectGame("룰렛");
 	await host.locator(".pinball-stage").waitFor({ state: "detached" });
 	const report = {
+		paint,
 		roomId,
 		clients: traces.length,
+		candidateCount: candidates.length,
 		chromeViewports: [1280, 597, 320],
 		standingsUpdates: standingsByTick.size,
 		snapshots: traces[0].count,
 		finishedCount,
-		retiredCount: 30 - finishedCount,
+		retiredCount: candidates.length - finishedCount,
 		firstFinishTick: traces[0].firstFinishTick,
 		lastTick: traces[0].lastTick,
 		sha256: traces[0].digest,
